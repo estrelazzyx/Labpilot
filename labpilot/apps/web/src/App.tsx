@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { MouseEvent } from "react";
 import {
   Activity,
+  ArrowUp,
   Bot,
   Compass,
   MessageSquare,
@@ -16,6 +17,7 @@ import {
   Folder,
   GitBranch,
   Menu,
+  PanelLeft,
   Ellipsis,
   SunMoon,
   Paperclip,
@@ -66,6 +68,7 @@ import type { PrivateDraftCache } from "./agent/use-private-draft";
 import type { DesktopGroup, DesktopLocations, DesktopSpace, DesktopView, DialogueHandoffResult, DeliverableDetail } from "./agent/desktop-wire";
 import { TeamWorkspace } from "./TeamWorkspace";
 import { decodeKnowledgeQuestion, stripUnknownCitations, type KnowledgeLibrary, type KnowledgeSource } from "./agent/knowledge-wire";
+import { ResearchLandscape, ResearchStarters } from "./ResearchStart";
 import "./styles.css";
 import "./workspace-layout.css";
 import "./desktop-workspace.css";
@@ -74,6 +77,7 @@ import "./team-workbench.css";
 import "./desktop-shell.css";
 import "./workbench-surfaces.css";
 import "./team-navigation.css";
+import "./mac-workbench.css";
 
 const starterPrompts = [
   ["了解项目", "梳理这个项目的结构，说明核心模块与运行方式。"],
@@ -938,9 +942,9 @@ export default function App() {
           sidebarToggle.current?.focus();
         }
       }}>
-      <div className="sidebar-brand"><span className="brand-symbol">{desktop ? <Compass size={19} strokeWidth={1.8} /> : <SquareTerminal size={19} />}</span>
+      <div className="sidebar-brand"><span className="brand-symbol">{desktop ? <Compass size={21} strokeWidth={1.7} /> : <SquareTerminal size={19} />}</span>
         {sidebarOpen && <strong>LabPilot <small>工作台</small></strong>}
-        <button ref={sidebarToggle} type="button" aria-label="切换侧栏" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}><Menu size={17} /></button>
+        <button ref={sidebarToggle} type="button" aria-label="切换侧栏" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>{desktop ? <PanelLeft size={17} /> : <Menu size={17} />}</button>
       </div>
       {desktop ? <button className="new-chat" type="button" aria-label="新建对话" title="新建对话" disabled={!connected || navigating || sending || !!state?.isStreaming}
         onClick={() => activateDesktop({ kind: "new" })}><Plus size={17} /><span>新建对话</span></button>
@@ -996,7 +1000,7 @@ export default function App() {
 
     <main className="chat-shell" data-team-header={desktop && showTeams ? "" : undefined} inert={sidebarDrawer}>
       <header className="chat-header"><div className="header-context">{desktop ? <div className="workbench-location">
-        <div className="workbench-path">{projectPicker}<ChevronRight size={12} aria-hidden="true" />{!showTeams && <span>{workspaceName}</span>}</div>
+        <div className="workbench-path">{projectPicker}<ChevronRight size={12} aria-hidden="true" />{!showTeams && <span className="workspace-kind">{workspaceName}</span>}</div>
         {showTeams && <div ref={setTeamHeading} className="team-heading-slot team-workspace team-workspace-native" />}
         <h1 className={showTeams ? "team-heading-fallback" : undefined} title={conversationTitle}>{conversationTitle}</h1>
       </div> : <>{projectPicker}<span className="header-divider" /><span className="chat-title">
@@ -1012,7 +1016,7 @@ export default function App() {
       {!desktop && showTeams && <div ref={setTeamReportTarget} />}
         {!desktop && <button className="header-team-toggle" aria-label="团队工作台" aria-pressed={showTeams} onClick={toggleTeams}>团队</button>}
         {(!desktop || !showTeams || !connected || (modelsLoaded && !models.length)) &&
-          <span className={`connection ${connected ? "on" : ""}`}>{connected ? (showTeams ? models.length ? "已连接" : "待配置模型" : state?.isStreaming ? "正在执行" : hasConfiguredModel ? "就绪" : "待配置模型") : "未连接"}</span>}
+          <span className={`connection ${connected ? "on" : ""}`} data-ready={connected && (showTeams ? models.length > 0 : hasConfiguredModel)}>{connected ? (showTeams ? models.length ? "已连接" : "待配置模型" : state?.isStreaming ? "正在执行" : hasConfiguredModel ? "就绪" : "待配置模型") : "未连接"}</span>}
         <button ref={terminalTrigger} type="button" aria-label="打开终端" title={library ? "知识库只读问答不可使用终端" : "手动终端"}
           disabled={Boolean(library) || (!desktop && showTeams)}
           aria-expanded={desktop ? showTerminal && !terminalCollapsed && !showRunCenter && !library : showInspector && inspectorTab === "terminal"}
@@ -1054,7 +1058,8 @@ export default function App() {
           onReportDismiss={() => setExternalReport(undefined)} onReportVisit={() => setShowRunCenter(false)}
           onOpenProviders={(section, trigger) => showProviderSettings(section, true, trigger)} />
       </div>}
-      <div className="desktop-dialogue-surface" data-launch-task={launchTask} hidden={showTeams}>
+      <div className="desktop-dialogue-surface" data-launch-task={launchTask}
+        data-docked={desktop && showTerminal && !terminalCollapsed && !showRunCenter && !library} hidden={showTeams}>
       <section ref={chatScroll} className="chat-scroll" aria-label="普通对话" onScroll={event => {
         const pane = event.currentTarget;
         if (!pane.clientHeight) return;
@@ -1062,15 +1067,16 @@ export default function App() {
         setShowLatest(!followsLatest.current);
       }}>
         {messages.length === 0 ? <div className="empty-chat">{!desktop && <div className="welcome-eyebrow"><span className="agent-mark"><Sparkles size={21} /></span>你的项目，下一步</div>}
+          {launchTask && <ResearchLandscape />}
           {launchTask && <div className="launcher-project" title={project}><Folder size={15} aria-hidden="true" /><span>{activeProjectName || "未选择项目"}</span></div>}
-          <h1>{launchTask ? "开始一项任务" : desktop && library ? "向知识库提问" : "从一个想法开始"}</h1>
-          {needsFirstModel ? <><p>{hasSavedProvider ? "已有配置，但当前没有可用模型。" : "添加模型后即可发送任务，也可以先离线试用。"}</p>
+          <h1>{launchTask ? needsFirstModel ? "从一个问题开始" : "今天想研究什么？" : desktop && library ? "向知识库提问" : "从一个想法开始"}</h1>
+          {needsFirstModel ? <><p>{hasSavedProvider ? "已有配置，但当前没有可用模型。" : "连接模型开始对话，或离线体验如何核对资料。"}</p>
             <div className="first-model-actions"><button ref={firstModelTrigger} className="first-model-trigger" type="button" disabled={!connected || modelSettings === null}
               onClick={event => hasSavedProvider ? openSettings(event) : setShowFirstModel(true)}>
               {hasSavedProvider ? <><Settings2 size={16} /> 检查模型设置</> : <><Plus size={16} /> 添加第一个模型</>}
             </button>{modelSettings !== null && !hasSavedProvider && <button ref={offlineExampleTrigger} className="offline-example-trigger"
               type="button" onClick={() => setShowOfflineExample(true)}>试用示例 · 无需配置</button>}</div></> :
-            <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "描述你想做的事，或从项目资料开始。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
+            <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或从项目资料中查找证据。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
         </div> : <div className="message-list">{messages.map(message => <MessageView key={message.id} message={message} compact={desktop} onInspect={() => openInspector("context")}
           workflowReceipt={message.dialogueHandoffRef ? workflowReceipts.get(message.dialogueHandoffRef) : undefined}
           onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
@@ -1094,7 +1100,7 @@ export default function App() {
           event.preventDefault();
           if (slashMatches.length > 0) { applySlashCommand(slashMatches[0]); return; }
           void sendPrompt();
-        }} placeholder={launchTask ? "输入任务目标或问题" : models.length ? "发消息，或输入 / 调用命令" : "配置模型后开始对话"} rows={2} />
+        }} placeholder={launchTask ? "描述你的问题、目标或实验设想…" : models.length ? "发消息，或输入 / 调用命令" : "配置模型后开始对话"} rows={2} />
           {slashMatches.length > 0 && <div className="slash-menu" role="listbox" aria-label="Slash commands">{slashMatches.map((command, index) => <button role="option" aria-selected={index === 0} key={`${command.source}-${command.name}`} onClick={() => applySlashCommand(command)}><code>/{command.name}</code><span>{command.description}</span><i>{command.source}</i></button>)}</div>}
           {images.length > 0 && <div className="attachment-strip">{images.map((image, index) => <div className="attachment" key={`${image.mimeType}-${index}`}><span>Image {index + 1}</span><button aria-label={`Remove image ${index + 1}`} onClick={() => setImages(current => current.filter((_, itemIndex) => itemIndex !== index))}><X size={13} /></button></div>)}</div>}
           <div className="composer-bottom">{desktop && !library && <div className="material-research-entry"><button ref={materialTrigger} type="button"
@@ -1107,11 +1113,13 @@ export default function App() {
               <Picker open={showLevels} label={thinkingBusy ? "确认中…" : thinkingReason ? "思考不可用" : state?.thinkingLevel || "thinking"} ariaLabel="Thinking level" onToggle={() => { setShowLevels(!showLevels); setShowModels(false); setShowPermissions(false); }} className="level-picker">{thinkingReason && <span className="menu-empty">{thinkingReason}</span>}{levels.map(level => <button disabled={!connected || thinkingBusy || Boolean(thinkingReason)} key={level} className={state?.thinkingLevel === level ? "selected" : ""} onClick={() => { void setThinking(level); setShowLevels(false); }}>{level}</button>)}</Picker>
             </div>
             {desktop && input && <button className="clear-draft" type="button" onClick={() => editInput("")}>清除草稿</button>}
-            <button className="send-button" aria-label={state?.isStreaming ? "停止对话回复" : "发送消息"} onClick={state?.isStreaming ? () => sendCommand({ type: "abort", sessionId: state.sessionId }) : sendPrompt} disabled={!connected || (!state?.isStreaming && (sending || (desktop && navigating) || (!input.trim() && images.length === 0) || !canSendInput))}>{state?.isStreaming ? <CircleStop size={18} /> : <Send size={17} />}</button>
+            <button className="send-button" aria-label={state?.isStreaming ? "停止对话回复" : "发送消息"} onClick={state?.isStreaming ? () => sendCommand({ type: "abort", sessionId: state.sessionId }) : sendPrompt} disabled={!connected || (!state?.isStreaming && (sending || (desktop && navigating) || (!input.trim() && images.length === 0) || !canSendInput))}>{state?.isStreaming ? <CircleStop size={18} /> : desktop ? <ArrowUp size={19} strokeWidth={2.2} /> : <Send size={17} />}</button>
           </div>
         </div>
-        <div className="composer-hint">{sending ? "正在提交…" : hasConfiguredModel ? "Enter 发送 · Shift + Enter 换行" : models.length ? "选择模型后开始对话" :
-          needsFirstModel && messages.length === 0 ? null : <button onClick={openSettings}>尚未配置模型 · 打开模型设置</button>}</div>
+        {launchTask && hasConfiguredModel && !input && !images.length && !sending && !state?.isStreaming
+          ? <ResearchStarters onChoose={text => { editInput(text); inputRef.current?.focus(); }} />
+          : <div className="composer-hint">{sending ? "正在提交…" : hasConfiguredModel ? "Enter 发送 · Shift + Enter 换行" : models.length ? "选择模型后开始对话" :
+          needsFirstModel && messages.length === 0 ? null : <button onClick={openSettings}>尚未配置模型 · 打开模型设置</button>}</div>}
       </footer>
       </div>
       {desktop && showTerminal && !showRunCenter && !library && <div className="desktop-terminal-dock" data-collapsed={terminalCollapsed}>
@@ -1201,7 +1209,7 @@ function MessageView({ message, compact, onInspect, onHandoff, workflowReceipt, 
   if (message.role === "thinking") return <details className="thinking"><summary>Thinking</summary><p>{message.text}</p></details>;
   if (message.role === "tool") return <button className={`tool-card ${message.error ? "failed" : ""}`} onClick={onInspect}><div><SquareTerminal size={15} /><strong>{message.toolName || "Tool result"}</strong><span>{message.error ? "failed" : message.done ? "completed" : "running"}</span></div><pre>{message.status || message.text || (message.done ? "无输出" : "Waiting for output…")}</pre></button>;
   const text = message.sources ? stripUnknownCitations(message.text, message.sources.length) : message.text;
-  return <div className="message assistant"><div className="assistant-avatar"><Bot size={15} /></div><div className="assistant-message">
+  return <div className="message assistant"><div className="assistant-avatar">{compact ? <Compass size={17} aria-hidden="true" /> : <Bot size={15} />}</div><div className="assistant-message">
     <span ref={sourceElement} className="dialogue-reply-text" data-folded={foldable && !expanded}>{text || (!message.done && <span className="typing">● ● ●</span>)}</span>
     {foldable && overflows && <button className="dialogue-fold" type="button" aria-expanded={expanded}
       onClick={() => setExpanded(value => !value)}>{expanded ? "收起回复" : "展开回复"}</button>}

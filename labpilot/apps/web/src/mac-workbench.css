@@ -1,0 +1,253 @@
+/* Mac workspace. Keep the user's theme and accent choices throughout. */
+[data-desktop] {
+  --rail-ink: color-mix(in srgb, var(--wb-text) 82%, var(--wb-muted));
+  --soft-line: color-mix(in srgb, var(--wb-border) 70%, transparent);
+  --paper-shadow: color-mix(in srgb, var(--wb-shadow) 42%, transparent);
+}
+[data-desktop] .app-sidebar {
+  background: var(--wb-side);
+  border-inline-end: 1px solid var(--soft-line);
+}
+[data-desktop] .sidebar-brand { padding-inline: 5px 2px; margin-bottom: 12px; gap: 9px; }
+[data-desktop] .sidebar-brand strong { font-size: 17px; font-weight: 680; letter-spacing: -.5px; }
+:root[data-theme] [data-desktop] .brand-symbol {
+  width: 30px;
+  height: 30px;
+  color: white;
+  background: linear-gradient(135deg, #606eef 4%, var(--wb-action) 62%, #323372);
+  border: none;
+  box-shadow: inset 0 1px 2px #fff4, 0 2px 5px var(--paper-shadow);
+}
+[data-desktop] .sidebar-brand > button { color: var(--wb-muted); opacity: .82; }
+[data-desktop] .app-sidebar .new-chat {
+  min-height: 38px;
+  margin-bottom: 12px;
+  padding-inline: 12px;
+  color: var(--wb-text);
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  box-shadow: 0 1px 3px var(--paper-shadow);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 570;
+  gap: 9px;
+}
+[data-desktop] .app-sidebar.collapsed .new-chat { padding-inline: 0; }
+[data-desktop] .app-sidebar .new-chat:hover:enabled { background: var(--wb-raised); }
+[data-desktop] .desktop-spaces { gap: 3px; border-color: var(--soft-line); padding-bottom: 14px; margin-bottom: 12px; }
+[data-desktop] .desktop-spaces button, [data-desktop] .sidebar-bottom .side-link {
+  color: var(--rail-ink);
+  font-size: 13px;
+  font-weight: 480;
+  min-height: 36px;
+  border-radius: 9px;
+  padding-inline: 11px;
+  gap: 10px;
+}
+:root[data-theme] [data-desktop] .app-sidebar .desktop-spaces button[aria-pressed=true] {
+  color: var(--wb-accent);
+  font-weight: 600;
+  background: var(--wb-selected);
+}
+[data-desktop] .desktop-spaces svg, [data-desktop] .sidebar-bottom svg { stroke-width: 1.75; }
+[data-desktop] .desktop-project-list h2 { font-size: 11px; margin: 5px 10px 7px; font-weight: 550; }
+[data-desktop] .desktop-project-row button { font-size: 13px; }
+[data-desktop] .desktop-project-threads > small { line-height: 1.65; }
+[data-desktop] .desktop-thread { min-height: 34px; border-radius: 8px; }
+[data-desktop] .desktop-thread strong { font-size: 12px; font-weight: 480; }
+[data-desktop] .sidebar-bottom { padding-block-start: 9px; border-color: var(--soft-line); }
+
+/* The current project and conversation are enough context once the rail identifies the workspace. */
+[data-desktop] .chat-header { border-color: var(--soft-line); }
+[data-desktop] .chat-shell:not([data-team-header]) .workbench-location { align-items: center; gap: 7px; }
+[data-desktop] .chat-shell:not([data-team-header]) .workspace-kind { display: none; }
+[data-desktop] .chat-shell:not([data-team-header]) .workbench-location h1 { font-size: 14px; font-weight: 570; }
+:root[data-theme] [data-desktop] .chat-shell:not([data-team-header]) .workbench-path .workspace-name {
+  background: transparent;
+  color: var(--wb-muted);
+  font-size: 13px;
+  padding: 5px 6px;
+  gap: 7px;
+  border-radius: 7px;
+}
+:root[data-theme] [data-desktop] .chat-shell:not([data-team-header]) .workspace-name:is(:hover, [aria-expanded=true]) {
+  background: var(--wb-raised);
+  color: var(--wb-text);
+}
+[data-desktop] .header-actions .connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+[data-desktop] .header-actions .connection::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wb-warning);
+}
+[data-desktop] .header-actions .connection[data-ready=true]::before { background: #2ba982; }
+
+/* A compact project heading stays directly above the shared, live composer. */
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat {
+  position: relative;
+  isolation: isolate;
+  container: research-intro / inline-size;
+  padding-block: 24px 16px;
+}
+[data-desktop] .launcher-project {
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--wb-accent);
+  max-width: 53%;
+}
+[data-desktop] .research-landscape {
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: var(--workspace-gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 41%;
+  max-width: 322px;
+  max-height: 100%;
+  color: var(--wb-accent);
+}
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat h1 {
+  font-size: clamp(26px, 3.1vw, 36px);
+  line-height: 1.3;
+  letter-spacing: -.035em;
+  font-weight: 650;
+  margin-block: 11px 8px;
+}
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat p {
+  font-size: 14px;
+  max-width: 55%;
+  line-height: 1.6;
+  margin: 0;
+}
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .first-model-actions { gap: 10px; margin-block: 18px 0; }
+[data-desktop] .first-model-actions button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 560;
+}
+[data-desktop] .offline-example-trigger { background: var(--wb-surface); }
+[data-desktop] .offline-example-trigger:enabled:hover { background: var(--wb-raised); }
+[data-desktop] .first-model-trigger:enabled:hover { filter: brightness(1.09); }
+
+/* Use the same focus and elevation treatment for a fresh draft and a follow-up. */
+:root[data-theme] [data-desktop] .desktop-dialogue-surface .composer,
+:root[data-theme] [data-desktop] .team-workspace-native .team-composer-frame {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: 17px;
+  box-shadow: 0 2px 5px var(--paper-shadow), 0 10px 32px -12px var(--paper-shadow);
+}
+:root[data-theme] [data-desktop] .desktop-dialogue-surface .composer:has(textarea:focus),
+:root[data-theme] [data-desktop] .team-workspace-native .team-composer-frame:has(textarea:focus) {
+  border-color: color-mix(in srgb, var(--wb-accent) 60%, var(--wb-border));
+  outline: 3px solid color-mix(in srgb, var(--wb-accent) 9%, transparent);
+  outline-offset: 0;
+}
+[data-desktop] .desktop-dialogue-surface .composer textarea {
+  padding: 16px 17px 8px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer textarea { min-height: 83px; }
+[data-desktop] .desktop-dialogue-surface .composer-bottom { padding: 5px 11px 10px; }
+[data-desktop] .desktop-dialogue-surface .composer-bottom .material-research-entry button {
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--wb-selected);
+  color: var(--wb-accent);
+  font-weight: 540;
+}
+[data-desktop] .desktop-dialogue-surface .composer-bottom .material-research-entry button:hover:enabled { border-color: var(--wb-accent); }
+[data-desktop] .desktop-dialogue-surface .composer-bottom .send-button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 12px;
+}
+[data-desktop] .desktop-dialogue-surface .composer-bottom .send-button:disabled {
+  color: var(--wb-muted);
+  background: var(--wb-raised);
+  opacity: .82;
+}
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=false] .composer-hint:not(:empty) {
+  margin-top: 14px;
+  min-height: 33px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-desktop] .research-starters {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 14px auto 0;
+}
+[data-desktop] .research-starters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 33px;
+  padding: 6px 11px;
+  background: var(--wb-page);
+  color: var(--wb-muted);
+  border: 1px solid var(--wb-border);
+  border-radius: 9px;
+}
+[data-desktop] .research-starters button:hover { color: var(--wb-accent); background: var(--wb-selected); border-color: transparent; }
+[data-desktop] .desktop-dialogue-surface .assistant-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--wb-accent);
+  background: var(--wb-selected);
+}
+[data-desktop] .desktop-dialogue-surface .user-bubble {
+  padding: 11px 15px;
+  border-radius: 16px 16px 5px 16px;
+  line-height: 1.65;
+  background: color-mix(in srgb, var(--wb-selected) 60%, var(--wb-surface));
+}
+@media (max-height: 640px) {
+  [data-desktop] .sidebar-brand { margin-bottom: 3px; }
+  [data-desktop] .app-sidebar .new-chat { min-height: 34px; margin-bottom: 6px; }
+  [data-desktop] .desktop-spaces button, [data-desktop] .sidebar-bottom .side-link { min-height: 32px; }
+  [data-desktop] .desktop-spaces { margin-bottom: 6px; padding-bottom: 6px; }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat { padding-block: 12px 5px; }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer textarea { min-height: 54px; }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat h1 { font-size: 26px; margin-block: 6px; }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .first-model-actions { margin-block: 10px 0; }
+}
+[data-desktop] .desktop-dialogue-surface[data-docked=true] :is(.research-landscape, .research-starters) { display: none; }
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=true] .empty-chat { padding-block: 5px; }
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=true] .empty-chat p { max-width: 100%; }
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=true] .composer textarea { min-height: 44px; padding-block: 9px 4px; }
+@media (max-width: 850px) {
+  [data-desktop] .chat-shell:not([data-team-header]) .workbench-location { display: flex; }
+  [data-desktop] .desktop-dialogue-surface .composer-bottom { padding-inline: 7px; }
+}
+@container research-intro (max-width: 575px) {
+  [data-desktop] .research-landscape { display: none; }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat p { max-width: 100%; }
+}
+@media (max-width: 660px) {
+  [data-desktop] .header-actions .connection { display: none; }
+}

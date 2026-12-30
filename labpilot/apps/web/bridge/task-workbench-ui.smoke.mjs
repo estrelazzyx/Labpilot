@@ -41,6 +41,30 @@ await runTeamBrowser({
     const launchWide = await measure();
     await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
     await capture("01-home-wide");
+    if (!baseline) {
+      await until(() => has(".research-starters"), "Research starters did not load");
+      const expected = ["当前项目", "对照实验", "原始资料", "审查当前项目"];
+      for (const [index, term] of expected.entries()) {
+        await click(".research-starters button:nth-child(" + (index + 1) + ")");
+        await until(async () => (await readDraft()).includes(term) && await has(".composer textarea:focus"),
+          "Starter did not prepare an editable draft");
+        assert.equal(await has(".research-starters"), false, "A starter could overwrite a draft");
+        assert.equal(calls, 0, "Preparing a draft must not call a model");
+        assert.ok(Math.abs((await measure()).top - launchWide.top) <= 2, "Filling a draft moved the composer");
+        await click(".composer .clear-draft");
+        await until(() => has(".research-starters"), "Clearing a draft did not restore starters");
+      }
+      await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+      await until(() => has('html[data-theme="light"]'), "Light launch did not render");
+      await capture("01b-home-light");
+      await size(1280, 568);
+      assert.ok(await evaluate(`(() => {
+        const view = document.querySelector(".chat-scroll");
+        const art = view.querySelector(".research-landscape").getBoundingClientRect();
+        return view.scrollHeight <= view.clientHeight + 1 && art.bottom <= view.getBoundingClientRect().bottom + 1;
+      })()`), "The launch illustration is clipped at short heights");
+      await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+    }
 
     await size(760, 568);
     if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(rail);
