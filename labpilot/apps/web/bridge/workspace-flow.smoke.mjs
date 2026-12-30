@@ -162,6 +162,11 @@ const evidenceProvider = createServer(async (req, res) => {
     assert.equal(parsed.model, secondModel);
     const dialogue = parsed.messages.findLast(message => message.role === "user")?.content;
     const text = typeof dialogue === "string" ? dialogue : dialogue?.map(part => part.text ?? "").join("");
+    if (text === "SPACE-DIALOGUE-FIRST") return await heldSplitReply(parsed, res, "first", "DIALOGUE-FIRST", " 尾段");
+    if (text === "SPACE-DIALOGUE-DRAFT-FAIL") {
+      assert.doesNotMatch(JSON.stringify(parsed.messages), /DIALOGUE-FIRST/);
+      return await heldSplitReply(parsed, res, "draftFail", "DIALOGUE-DRAFT-FAIL", " 尾段");
+    }
     if (["SPACE-DIALOGUE-08", "SPACE-DIALOGUE-DISCONNECT-08", "SPACE-DIALOGUE-RECONNECT-08", "SPACE-DIALOGUE-COLD-09", "SPACE-DIALOGUE-PROVIDER-09"].includes(text)) {
       assert.doesNotMatch(JSON.stringify(parsed.messages), /TEAM-ONLY-08|SPACE-TEAM-08/);
       const key = text.includes("PROVIDER") ? "providerDrop" : text.includes("COLD") ? "cold" :
@@ -627,14 +632,76 @@ try {
     concurrentProjectRows: 2, scopeRejected: true, runCenterFilters: ["running", "attention", "finished"] }));
 
   const spacesStarted = performance.now();
-  const continuity = randomUUID();
-  let same = await connect(continuity);
   const prompt = (client, message, submission = randomUUID()) => client.request("prompt", { message, submission });
+  const interruptOrdinary = async (client, resume, prefix) => {
+    const since = client.messages.length;
+    await prompt(client, "SPACE-" + prefix);
+    await client.wait(message => message.kind === "event" && message.payload.assistantMessageEvent?.delta === prefix, "cold restart first chunk", since);
+    for (let i = 0; i < 50; i++) {
+      const runs = JSON.parse(await readFile(join(directory, "bridge", "desktop-ordinary-runs.json"), "utf8"));
+      if (runs.some(item => item.value.text === prefix)) break;
+      if (i === 49) assert.fail("Cold restart checkpoint did not reach disk");
+      await delay(20);
+    }
+    const previousBridge = once(child, "exit");
+    child.kill("SIGKILL");
+    assert.equal((await previousBridge)[1], "SIGKILL");
+    child = startBridge();
+    for (let i = 0; i < 100; i++) {
+      if (await fetch(origin + "/bridge/health").then(result => result.ok).catch(() => false)) break;
+      await delay(40);
+    }
+    return connect(resume);
+  };
+  const draftResume = randomUUID();
+  let same = await connect(draftResume);
   await same.request("desktop_space", { space: "dialogue", project: home });
   await same.wait(message => message.kind === "ready" && message.payload.project === home, "ordinary project");
   const beforeDraft = same.messages.length;
   await same.request("desktop_open", { view: { kind: "draft", project: home } });
   await same.wait(message => message.kind === "ready" && message.payload.desktopDialogue.kind === "draft", "new ordinary session", beforeDraft);
+  await same.request("set_model", { provider: b.provider, modelId: b.id });
+  const firstFile = (await same.request("get_state")).sessionFile;
+  same = await interruptOrdinary(same, draftResume, "DIALOGUE-FIRST");
+  await assert.rejects(access(firstFile), { code: "ENOENT" });
+  assert.equal(same.messages.find(message => message.kind === "ready").payload.interrupted, true);
+  const firstHistory = await same.request("get_messages");
+  assert.equal(firstHistory.interrupted?.text, "DIALOGUE-FIRST");
+  assert.deepEqual(firstHistory.messages, []);
+  assert.equal(firstHistory.live, undefined);
+  assert.equal((await same.request("get_state")).isStreaming, false);
+  for (const target of [other, home]) {
+    const offset = same.messages.length;
+    await same.request("desktop_space", { space: target === home ? "team" : "dialogue", project: target });
+    await same.wait(message => message.kind === "ready" && message.payload.project === target, "switch after first reply", offset);
+    if (target === home) assert.deepEqual(await same.request("desktop_space", { space: "dialogue" }), { kind: "draft", project: home });
+    assert.equal((await same.request("get_messages")).interrupted?.text, target === home ? "DIALOGUE-FIRST" : undefined);
+  }
+  // A failed first reply can leave a real session file. Opening another draft must not reopen it on startup.
+  await same.request("set_model", { provider: b.provider, modelId: b.id });
+  const draftFailure = same.messages.length;
+  await prompt(same, "SPACE-DIALOGUE-DRAFT-FAIL");
+  await same.wait(message => message.kind === "event" && message.payload.assistantMessageEvent?.delta === "DIALOGUE-DRAFT-FAIL", "draft provider failure", draftFailure);
+  splitReplies.get("draftFail").disconnect();
+  await same.wait(message => message.kind === "event" && message.payload.type === "agent_settled", "failed first reply", draftFailure);
+  const failedSession = (await same.request("get_state")).sessionFile.split("/").at(-1);
+  await same.request("desktop_visit", { view: { kind: "session", project: home, session: failedSession } });
+  assert.equal((await same.request("get_messages")).interrupted?.text, "DIALOGUE-DRAFT-FAIL");
+  const newDraft = same.messages.length;
+  await same.request("desktop_open", { view: { kind: "draft", project: home } });
+  await same.wait(message => message.kind === "ready", "fresh draft", newDraft);
+  const draftKey = ["dialogue", home, ""];
+  await same.request("desktop_draft_put", { key: draftKey, text: "未发送的新草稿" });
+  same.ws.terminate();
+  const continuity = randomUUID();
+  same = await connect(continuity);
+  const freshReady = same.messages.find(message => message.kind === "ready").payload;
+  assert.deepEqual(freshReady.desktopDialogue, { kind: "draft", project: home });
+  assert.equal(freshReady.interrupted, false);
+  assert.equal((await same.request("get_messages")).interrupted, undefined);
+  assert.equal(await same.request("desktop_draft_get", { key: draftKey }), "未发送的新草稿");
+  await same.request("desktop_draft_put", { key: draftKey, text: "" });
+  assert.equal(splitAttempts.get("first"), 1);
   await same.request("set_model", { provider: a.provider, modelId: a.id });
   const baselineFrom = same.messages.length;
   await prompt(same, question);
@@ -744,24 +811,7 @@ try {
   await back.request("desktop_draft_get", { key: teamDraft, privateDraft: true }, false);
   await back.request("desktop_draft_get", { key: ["team", other, alphaTeam.id, privateChat.id], privateDraft: true }, false);
   await back.request("desktop_draft_get", { key: ["dialogue", other, ""] }, false);
-  const previousBridge = once(child, "exit");
-  since = back.messages.length;
-  await prompt(back, "SPACE-DIALOGUE-COLD-09");
-  await back.wait(message => message.kind === "event" && message.payload.assistantMessageEvent?.delta === "DIALOGUE-COLD-09", "cold restart first chunk", since);
-  for (let i = 0; i < 50; i++) {
-    const runs = JSON.parse(await readFile(join(directory, "bridge", "desktop-ordinary-runs.json"), "utf8"));
-    if (runs.some(item => item.value.text === "DIALOGUE-COLD-09")) break;
-    if (i === 49) assert.fail("Cold restart checkpoint did not reach disk");
-    await delay(20);
-  }
-  child.kill("SIGKILL");
-  assert.equal((await previousBridge)[1], "SIGKILL");
-  child = startBridge();
-  for (let i = 0; i < 100; i++) {
-    if (await fetch(origin + "/bridge/health").then(result => result.ok).catch(() => false)) break;
-    await delay(40);
-  }
-  const cold = await connect(continuity);
+  const cold = await interruptOrdinary(back, continuity, "DIALOGUE-COLD-09");
   const coldReady = (await cold.wait(message => message.kind === "ready", "cold interruption")).payload;
   assert.equal(coldReady.interrupted, true);
   assert.deepEqual(coldReady.desktopDialogue, ordinaryView);
@@ -794,7 +844,7 @@ try {
     ...privateDraft, text: "", explicitEvidence: false, keepEvidencePrivate: false,
   });
   console.log("Scoped private draft survived a cold Bridge restart; legacy read and overwrite guarded");
-  assert.equal(splitReplies.size, 6);
+  assert.equal(splitReplies.size, 8);
   assert.ok([...splitAttempts.values()].every(count => count === 1));
   const terminalLease = randomUUID();
   const terminalScope = { project: home, lease: terminalLease };
@@ -816,7 +866,7 @@ try {
   console.log(JSON.stringify({ workspaceIsolationMs: Math.round(performance.now() - spacesStarted), concurrentOnSameProject: true,
     workspaceSwitchPreservedNormalRpc: true, ordinaryCancellationDidNotAffectTeam: true, reconnectRestoredBothViews: true,
     modelsDistinct: true, ordinaryDisconnectDidNotAffectTeam: true, disconnectedNormalNotReplayed: true,
-    crossProjectWhileOrdinaryRunningRejected: true, providerCalls: 6, textContextsIsolated: true, subscriberTail: true,
+    crossProjectWhileOrdinaryRunningRejected: true, providerCalls: splitReplies.size, firstReplyRecovered: true, textContextsIsolated: true, subscriberTail: true,
     hardDisconnectContinued: true, reconnectedCancel: true, duplicateSubmissionSuppressed: true, mismatchedObserverRejected: true,
     coldRestartMarkedWithoutReplay: true, coldPartialPreserved: true, providerDropNotReplayed: true, draftScopesRestored: true }));
   console.log(JSON.stringify({ manualTerminalScope: true, unregisteredProjectDenied: true, missingConsentDenied: true,
