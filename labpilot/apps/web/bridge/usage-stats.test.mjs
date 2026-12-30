@@ -64,3 +64,53 @@ test("reports an ended streak and skips malformed lines", () => {
   assert.equal(stats.longestStreakDays, 1);
   assert.equal(stats.totals.sessions, 1);
 });
+
+test("uses actual JSONL dates across midnight instead of the file modification date", () => {
+  const start = new Date(2026, 11, 21, 23, 55).getTime();
+  const end = start + 10 * 60_000;
+  const mtimeMs = day("2026-12-30");
+  const message = (timestamp, tokens) => JSON.stringify({
+    type: "message", timestamp: new Date(timestamp).toISOString(),
+    message: { role: "assistant", usage: { totalTokens: tokens } },
+  });
+  const stats = aggregateUsage([{ mtimeMs, text: [
+    JSON.stringify({ type: "session", timestamp: new Date(2026, 11, 20).toISOString() }),
+    message(start, 410), message(end, 190),
+    JSON.stringify({ type: "session_info", name: "renamed", timestamp: new Date(mtimeMs).toISOString() }),
+  ].join("\n") }], mtimeMs);
+  assert.deepEqual(stats.days.map(d => [d.day, d.tokens]), [["2026-12-21", 410], ["2026-12-22", 190]]);
+  assert.equal(stats.peakDayTokens, 410);
+  assert.equal(stats.longestChatMinutes, 10);
+  assert.equal(stats.currentStreakDays, 0);
+  assert.equal(stats.longestStreakDays, 2);
+});
+
+test("falls back to message time, then file time, and ignores non-message metadata", () => {
+  const mtimeMs = day("2026-10-09");
+  const stats = aggregateUsage([{ mtimeMs, text: [
+    "null", JSON.stringify({ type: "session_info", timestamp: 1 }),
+    JSON.stringify({ type: "message", timestamp: "invalid", message: { role: "assistant", timestamp: day("2026-10-08") } }),
+    JSON.stringify({ type: "message", timestamp: "invalid", message: { role: "assistant" } }),
+  ].join("\n") }], mtimeMs);
+  assert.deepEqual(stats.days.map(d => d.day), ["2026-10-08", "2026-10-09"]);
+  assert.equal(stats.longestChatMinutes, 24 * 60);
+});
+
+test("measures streaks in local calendar days through both daylight saving changes", () => {
+  const saved = process.env.TZ;
+  try {
+    process.env.TZ = "America/Los_Angeles";
+    for (const [first, second, today] of [
+      ["2026-03-08", "2026-03-09", "2026-03-10"], ["2026-11-01", "2026-11-02", "2026-11-03"],
+    ]) {
+      const files = [{ mtimeMs: day(today), text: [assistantEntry(first, 20), assistantEntry(second, 30)].join("\n") }];
+      const stats = aggregateUsage(files, day(today));
+      assert.equal(stats.longestStreakDays, 2);
+      assert.equal(stats.currentStreakDays, 2);
+      assert.equal(aggregateUsage([{ mtimeMs: day(today), text: assistantEntry(first, 20) }], day(second)).currentStreakDays, 1);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TZ;
+    else process.env.TZ = saved;
+  }
+});

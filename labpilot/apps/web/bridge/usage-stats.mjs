@@ -5,12 +5,22 @@ function dayKey(timestamp) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+// Treat local date labels as ordinals. Adjacent local midnights can be 23 or 25 hours apart.
+function dayNumber(day) {
+  return Date.parse(day + "T00:00:00Z") / 86_400_000;
+}
+
+function messageTime(value) {
+  const ms = typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value) ? Date.parse(value) : value;
+  return Number.isFinite(ms) && Math.abs(ms) <= 8.64e15 ? ms : undefined;
+}
+
 function addStreakDays(days) {
   let longest = 0;
   let currentRun = 0;
   let previous;
   for (const day of days) {
-    if (previous !== undefined && day - previous === 86_400_000) {
+    if (previous !== undefined && day - previous === 1) {
       currentRun += 1;
     } else {
       currentRun = 1;
@@ -43,10 +53,10 @@ export function aggregateUsage(files, nowMs = Date.now()) {
       if (!line.trim()) continue;
       let entry;
       try { entry = JSON.parse(line); } catch { continue; }
-      const timestamp = typeof entry.timestamp === "number" ? entry.timestamp : file.mtimeMs;
+      if (entry?.type !== "message" || !entry.message) continue;
+      const timestamp = messageTime(entry.timestamp) ?? messageTime(entry.message.timestamp) ?? file.mtimeMs;
       if (firstTimestamp === undefined || timestamp < firstTimestamp) firstTimestamp = timestamp;
       if (lastTimestamp === undefined || timestamp > lastTimestamp) lastTimestamp = timestamp;
-      if (entry.type !== "message" || !entry.message) continue;
       fileMessages += 1;
       messages += 1;
       if (entry.message.role !== "assistant") continue;
@@ -74,10 +84,10 @@ export function aggregateUsage(files, nowMs = Date.now()) {
   }
 
   const activeDays = [...perDay.keys()].sort();
-  const { longest, currentRun } = addStreakDays(activeDays.map(day => new Date(`${day}T00:00:00`).getTime()));
-  const todayStart = new Date(dayKey(nowMs) + "T00:00:00").getTime();
-  const lastActive = activeDays.length ? new Date(`${activeDays.at(-1)}T00:00:00`).getTime() : undefined;
-  const currentStreak = lastActive !== undefined && todayStart - lastActive <= 86_400_000 ? currentRun : 0;
+  const today = dayNumber(dayKey(nowMs));
+  const dates = activeDays.map(dayNumber).filter(day => day <= today);
+  const { longest, currentRun } = addStreakDays(dates);
+  const currentStreak = dates.length && today - dates.at(-1) <= 1 ? currentRun : 0;
 
   const days = [...perDay.values()].sort((a, b) => a.day.localeCompare(b.day));
   const peakDayTokens = days.reduce((peak, bucket) => Math.max(peak, bucket.tokens), 0);
