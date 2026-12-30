@@ -243,6 +243,89 @@
   background: var(--wb-warning-bg);
   border-color: var(--wb-border);
 }
+/* Settings lives in a modal outside the main workbench panels. */
+.settings-dialog[open] :is(.settings-back, .settings-field > span, .settings-section-title strong,
+.model-row-head strong, .capability-title code, .provider-login code) {
+  color: var(--wb-text);
+}
+.settings-dialog[open] :is(.provider-group-label, .switch-row small, .model-capabilities,
+.settings-account small, .settings-savebar > span, .stat-card span, .chart-legend span,
+.list-empty, .setting-row code, .px-input span, .provider-accounts p, .provider-accounts small,
+.capability-toolbar, .capability-notice, .capability-content p, .capability-content small,
+.capability-source, .source-badge, .heatmap-months span, .compact-select > button svg,
+.refresh-button, .model-row-head button) {
+  color: var(--wb-muted);
+}
+.settings-dialog[open] :is(.provider-accounts, .provider-account-row, .model-settings-layout,
+.provider-row.add, .capability-card, .source-badge, .stat-card) {
+  border-color: var(--wb-border);
+}
+.settings-dialog[open] :is(.stat-cards, .usage-panel, .model-settings-layout, .compact-select-menu button,
+.px-input input) {
+  background: var(--wb-surface);
+  border-color: var(--wb-border);
+  color: var(--wb-text);
+}
+.settings-dialog[open] :is(.capability-toolbar input, .capability-use, .provider-accounts button,
+.provider-accounts input, .provider-login, .settings-section-title button, .compact-select > button,
+.token-row input, .token-row button, .confirm-dialog button:not(.danger-action)) {
+  background: var(--wb-raised);
+  border-color: var(--wb-border);
+  color: var(--wb-text);
+}
+:root[data-theme] .settings-dialog .settings-account {
+  background: transparent;
+  text-align: left;
+}
+.settings-dialog[open] .settings-avatar { background: var(--wb-action); color: var(--wb-on-action); }
+.settings-dialog[open] :is(.settings-nav.active, .provider-accounts a, .settings-section-title,
+.provider-login-options [aria-pressed="true"], .compact-select-menu [aria-selected="true"] svg) {
+  color: var(--wb-accent);
+}
+.settings-dialog[open] :is(.settings-back, .settings-nav:not(.active), .settings-account,
+.provider-row:not(.active), .refresh-button, .model-row-head button):hover {
+  color: var(--wb-text);
+  background: var(--wb-raised);
+}
+.settings-dialog[open] :is(.provider-login-options [aria-pressed="true"], .capability-use:hover,
+.provider-accounts button:hover, .settings-section-title button:hover, .compact-select-menu button:hover,
+.token-row button:hover) {
+  background: var(--wb-selected);
+  color: var(--wb-text);
+  border-color: var(--wb-control);
+}
+.settings-dialog[open] .connection-status { color: var(--wb-warning); }
+.settings-dialog[open] .connection-status.online { color: var(--wb-success); }
+.settings-dialog[open] .danger-icon { color: var(--wb-error); }
+.settings-dialog[open] .danger-icon:hover { background: var(--wb-error-bg); }
+.settings-dialog[open] .confirm-dialog p { color: var(--wb-muted); }
+.settings-dialog[open] .px-input { background: transparent; }
+.settings-dialog[open] .px-input input {
+  height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--wb-control);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+.settings-dialog[open] :is(.settings-field input, .compact-select > button, .px-input input,
+.capability-toolbar input, .token-row input):focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+.settings-dialog[open] .trend-chart .axis-label { fill: var(--wb-muted); }
+.settings-dialog[open] .trend-chart .gridline { stroke: var(--wb-border); }
+.settings-dialog[open] .heatmap-col i:not(.l1, .l2, .l3, .l4) { background: var(--wb-raised); }
+.settings-dialog[open] .compact-select-menu { box-shadow: 0 8px 24px var(--wb-shadow); }
+.settings-dialog[open] :is(.settings-field > small, .settings-section-title small, .switch-row small,
+.provider-row small, .source-badge, .settings-savebar > span, .provider-group-label) {
+  font-size: 11px;
+}
+.settings-dialog[open] :is(.settings-field > span, .segmented button, .switch-row strong,
+.model-row-head strong, .compact-select-menu button) {
+  font-size: 12px;
+}
+
 :root[data-theme="light"] .desktop-git-diff [data-line="add"] { background: #e0f1e5; color: #235a3c; }
 :root[data-theme="light"] .desktop-git-diff [data-line="remove"] { background: #f6e4e8; color: #852e3f; }
 :root[data-theme="light"] :is(.team-executed-skills, .team-stream-label) { color: var(--wb-accent) !important; }
