@@ -39,6 +39,18 @@ await runTeamBrowser({
     await click(demo + " .handoff-primary");
     await until(() => exists(".first-model-setup[open]"), "Example did not return to model setup");
     assert.equal(await exists(demo), false);
+    const controls = await evaluate(`(() => {
+      const fields = ["#first-model-id", "#first-model-api"].map(id => document.querySelector(id));
+      return fields.map(field => {
+        const r = field.getBoundingClientRect();
+        return { top: r.top, height: r.height, labelled: Boolean(field.labels?.length),
+          visible: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === field };
+      });
+    })()`);
+    assert.ok(controls.every(item => item.labelled && item.visible && item.height >= 36), JSON.stringify(controls));
+    assert.equal(controls[0].top, controls[1].top);
+    await capture("04-模型设置窄窗");
     const commands = await evaluate("window.__labpilotTestSockets.commands.slice(" + mark + ")");
     assert.deepEqual(commands.filter(command => /^(?:team_|desktop_material|prompt|save_model|knowledge_)/.test(command)), []);
     assert.equal(modelCalls, 0);
