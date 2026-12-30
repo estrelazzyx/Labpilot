@@ -48,7 +48,7 @@
   margin-block-end: 15px;
   padding: 3px 0;
   border: 0;
-  background: transparent;
+  background: var(--wb-page);
   text-align: left;
 }
 [data-desktop] .team-workspace-native .team-message.team-user {
