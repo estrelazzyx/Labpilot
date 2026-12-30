@@ -53,6 +53,7 @@
   gap: 20px;
 }
 [data-desktop] .desktop-dialogue-surface .composer-area { padding: 9px var(--workspace-gutter) 9px; }
+[data-desktop] .desktop-dialogue-surface .composer-area[aria-busy="true"] { opacity: .65; }
 [data-desktop] .desktop-dialogue-surface .composer textarea { min-height: 57px; padding: 11px 12px 6px; }
 [data-desktop] .composer-hint { margin-block-start: 5px; }
 [data-desktop] .desktop-dialogue-surface .composer-bottom { min-height: 39px; }
