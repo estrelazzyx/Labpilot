@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -79,10 +79,25 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
           choices: [{ index: 0, delta, finish_reason }],
         }) + "\n\n");
         if (match[2]) {
+          // WebKit may throttle timers while the window is in the background.
+          // Advance only once the UI has actually checked the previous phase.
+          const width = match[2] === "宽窗" ? "wide" : "narrow";
+          const pathFor = step => join(root, "reading-" + width + "-" + step);
+          const waitFor = async step => {
+            const path = pathFor(step);
+            const deadline = Date.now() + 30_000;
+            while (Date.now() < deadline && !res.destroyed) {
+              try { await readFile(path); return; }
+              catch (error) { if (error.code !== "ENOENT") throw error; }
+              await delay(50, undefined, { signal });
+            }
+            throw new Error("No reading acknowledgement for " + width + "-" + step);
+          };
+          await Promise.all(["ready", "chunk"].map(step => rm(pathFor(step), { force: true })));
           frame({ role: "assistant", content: "阅读首段-" + match[2] });
-          await delay(2000);
+          await waitFor("ready");
           frame({ content: "\n分块追加-" + match[2] + "\n" + "在读旧消息时继续输出。\n".repeat(6) });
-          await delay(2000);
+          await waitFor("chunk");
           frame({ content: "阅读定稿-" + match[2] });
         } else frame({ role: "assistant", content: "短消息：阅读" + match[1] });
         frame({}, "stop");
