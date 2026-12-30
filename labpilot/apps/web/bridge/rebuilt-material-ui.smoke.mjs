@@ -29,7 +29,7 @@ await runTeamBrowser({
       { id: "splits", roleId: "splits", title: "核对分组", brief: "核对材料中的分组要求。", dependsOn: [] },
     ] };
     if (phase === "TEAM_WORKFLOW_TASK") return "按参与者划分 [1]。";
-    if (phase === "TEAM_WORKFLOW_REVIEW") return { decision: "accept", taskId: null, notes: ["证据可复核 [1]。"] };
+    if (phase === "TEAM_WORKFLOW_REVIEW") return { notes: ["原文没有可核对的指标记录。"], observations: [] };
     if (phase === "TEAM_WORKFLOW_REPORT") return { claims: [{ claim: "保持验证参与者的独立性", assessment: "traceable", refs: [1], reason: "原文描述分组策略。" }], openIssues: [] };
     assert.fail(phase);
   },
@@ -64,11 +64,17 @@ await runTeamBrowser({
     await capture("01-手动厂商确认");
     await click(dialog + " .handoff-primary");
     await until(ready('.team-workflow-board[data-workflow-status="completed"]'), "Task did not complete");
-    const refs = ".team-workflow-board .workflow-evidence";
+    const refs = ".team-workflow-board .compact-workflow-evidence";
     await click(refs + " button");
     await until(async () => await read(refs + " pre") === excerpt, "Original reference did not open");
-    assert.match(await read(".material-workflow-result"), /独立性.*\[1\]/);
-    assert.equal(calls.length, 4);
+    await click(".workflow-full-analysis summary");
+    await until(ready(".workflow-full-analysis[open] .material-claims"), "Full report did not open");
+    assert.match(await read(".workflow-material-baseline"), /保持验证参与者的独立性/);
+    assert.match(await read(".workflow-evidence-gate"), /待核实 1/);
+    assert.deepEqual(calls.map(({ phase, role }) => [phase, role]), [
+      ["TEAM_WORKFLOW_REPORT", "main"], ["TEAM_WORKFLOW_PLAN", "main"],
+      ["TEAM_WORKFLOW_TASK", "splits"], ["TEAM_WORKFLOW_REVIEW", "independent-review"],
+    ]);
     await capture("02-已完成与引用");
     await click(".desktop-spaces button:first-child");
     await until(ready(entry), "Ordinary workspace did not restore");

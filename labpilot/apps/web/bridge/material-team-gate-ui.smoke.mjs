@@ -96,11 +96,17 @@ await runTeamBrowser({
       await until(ready(dialog + " pre"), "Preview not returned");
       assert.equal(calls.length, offset, "Preview must make no model requests");
       const start = performance.now();
+      const priorTurn = await evaluate("document.querySelector('.team-workflow-board')?.dataset.workflowTurn");
       await click(dialog + " .handoff-primary");
       await until(async () => !await has(dialog), "Submission dialog did not close for " + key);
       const status = ["expired", "disconnect"].includes(key) ? "failed" : "completed";
-      const result = board + '[data-workflow-status="' + status + '"][data-material-mode="' + mode + '"]';
-      await until(ready(result), "Run did not reach " + status + " for " + key);
+      const current = board + '[data-workflow-status="' + status + '"][data-material-mode="' + mode + '"]';
+      // Switching back to the team can briefly render the preceding report during subscription.
+      const turn = await until(() => evaluate(`(() => {
+        const board = document.querySelector(${JSON.stringify(current)});
+        return board?.offsetWidth && board.dataset.workflowTurn !== ${JSON.stringify(priorTurn)} && board.dataset.workflowTurn;
+      })()`), "Run did not reach " + status + " for " + key);
+      const result = current + '[data-workflow-turn="' + turn + '"]';
       const wallMs = Math.round(performance.now() - start);
       if (status === "completed") {
         await until(ready(result + " .workflow-full-analysis summary"), "Analysis missing");
@@ -131,9 +137,11 @@ await runTeamBrowser({
           assert.match(await read(result), /结果未知/);
           assert.equal(await has(result + " .team-workflow-controls button.primary"), false);
           await restartBridge();
+          const origin = await evaluate("performance.timeOrigin");
           await cdp("Page.reload");
-          await until(ready(".team-case, .team-conversation"), "Team view did not restore");
-          if (!await has(result) && await has(".team-inspector-toggle")) await click(".team-inspector-toggle");
+          await until(() => evaluate("performance.timeOrigin !== " + origin +
+            " && !!document.querySelector('.team-case, .team-conversation')"), "Team view did not restore");
+          if (!await has(result) && await has('.team-inspector-toggle[aria-expanded="false"]')) await click(".team-inspector-toggle");
           await until(ready(result), "Unknown status did not survive restart");
           assert.match(await read(result), /结果未知/);
           assert.equal(await has(result + " .team-workflow-controls button.primary"), false);

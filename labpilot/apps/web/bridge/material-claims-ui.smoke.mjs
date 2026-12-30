@@ -71,7 +71,10 @@ await runTeamBrowser({
     await capture("01-厂商与原文预览");
     await click(dialog + " .handoff-primary");
     const board = '.team-workflow-board[data-material-mode="single"][data-workflow-status="completed"]';
-    const claims = board + " .material-claims > li";
+    const analysis = board + " .workflow-full-analysis";
+    await until(ready(analysis + " summary"), "Full analysis missing");
+    await click(analysis + " summary");
+    const claims = analysis + "[open] .material-claims > li";
     await until(ready(claims), "Claim report did not finish");
     const states = await evaluate("Array.from(document.querySelectorAll(" + JSON.stringify(claims) + "), item => item.dataset.recordCheck ?? null)");
     assert.deepEqual(states, [...cases.map(item => item[2]), null]);
