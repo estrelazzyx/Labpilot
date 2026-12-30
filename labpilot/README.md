@@ -1,6 +1,8 @@
-# LabPilot
+# LabPilot 实验服务
 
-LabPilot（智研实验室）是基于 Pi Agent 的本地深度学习实验智能平台。Pi 只负责自然语言与工具调用；所有业务规则、验证、审批、训练进程和报告由 FastAPI 服务与独立 Python Worker 负责。数据库状态是唯一权威，聊天记录不作为实验记录或授权依据。
+[返回首页](../README.md) · [安装](#安装) · [配置](#配置) · [典型流程](#典型流程) · [测试与验收](#测试与验收)
+
+LabPilot 的实验服务使用 FastAPI 管理项目扫描、配置校验、审批和报告。独立 Python Worker 负责运行训练任务并采集指标。实验记录和授权状态以数据库为准。
 
 ## 当前能力
 
@@ -74,6 +76,7 @@ py -3.11 -m venv .venv
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
+| `LABPILOT_API_TOKEN` | 必填 | 手动启动时，API、Bridge 与实验扩展使用同一个随机令牌。桌面版由启动程序自动生成 |
 | `LABPILOT_STATE_DIR` | `~/.local/state/labpilot` | SQLite、日志、报告、补丁状态目录，必须绝对路径 |
 | `LABPILOT_ALLOWED_ROOTS` | 当前启动目录 | 可扫描项目的绝对路径 JSON 数组 |
 | `LABPILOT_ALLOWED_PYTHONS` | API 的解释器 | 允许执行训练的确切 Python 路径 JSON 数组 |
@@ -86,19 +89,23 @@ py -3.11 -m venv .venv
 | `LABPILOT_WORKER_POLL_INTERVAL_MS` | `250` | Worker 轮询间隔 |
 | `LABPILOT_ALLOW_CPU_SMOKE` | `false` | 仅允许 smoke 使用 CPU；正式训练永远要求 GPU |
 
-不应把系统盘或用户主目录配置为允许根目录。完整示例见 `.env.example`。
+请将允许根目录限定在实验项目内。服务从进程环境读取配置，[`.env.example`](.env.example) 只列出示例值。启动前请把实际配置设为环境变量。
 
 ## 启动
+
+以下命令在 `labpilot/` 目录执行，使用虚拟环境生成临时令牌，适合单独检查 API。需要接入工作台时，先为 API 和 Bridge 设置相同的 `LABPILOT_API_TOKEN`，然后跳过生成令牌的那一行。
 
 macOS/Linux：
 
 ```bash
+export LABPILOT_API_TOKEN="$(.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))')"
 .venv/bin/labpilot-api
 ```
 
 Windows：
 
 ```powershell
+$env:LABPILOT_API_TOKEN = .venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
 powershell -File scripts\start_windows.ps1 -AllowedRoot "F:\SimKD"
 ```
 
@@ -132,9 +139,9 @@ powershell -File scripts\start_windows.ps1 -AllowedRoot "F:\SimKD"
 8. smoke 成功后才能创建 formal run（后端强制，每次运行仍需新审批）。
 9. `POST /analysis/compare`、`POST /analysis/diagnose`、`POST /reports/generate` 汇总与报告。
 
-### 代码修改流程（全部后端强制）
+### 代码修改流程
 
-`analyze → propose → validate → test → smoke → apply（审批）→ rollback（如需，独立审批）`。测试与冒烟都在私有镜像目录执行，应用前校验原文件哈希未变，应用创建私有备份，失败自动还原。任何聊天中的"开始吧"都不会跳过数据库审批。
+后端按顺序检查 `analyze → propose → validate → test → smoke → apply（审批）→ rollback（如需，独立审批）`。测试与冒烟都在私有镜像目录执行，应用前校验原文件哈希未变，应用时创建私有备份，失败自动还原。聊天中的「开始吧」不会跳过数据库审批。
 
 ## Pi 扩展
 
