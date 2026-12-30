@@ -163,9 +163,10 @@ const evidenceProvider = createServer(async (req, res) => {
     const dialogue = parsed.messages.findLast(message => message.role === "user")?.content;
     const text = typeof dialogue === "string" ? dialogue : dialogue?.map(part => part.text ?? "").join("");
     if (text === "SPACE-UNFILED") return await heldSplitReply(parsed, res, "unfiled", "UNFILED", " 尾段");
-    if (text === "SPACE-OFFLINE-RETRY") {
+    if (text === "SPACE-OFFLINE-FIRST" || text === "SPACE-OFFLINE-RETRY") {
       assert.doesNotMatch(JSON.stringify(parsed.messages), /UNFILED/);
-      return await heldSplitReply(parsed, res, "offlineRetry", "OFFLINE-RETRY", " 尾段");
+      const prefix = text.slice("SPACE-".length);
+      return await heldSplitReply(parsed, res, prefix, prefix, " 尾段");
     }
     if (text === "SPACE-DIALOGUE-FIRST") return await heldSplitReply(parsed, res, "first", "DIALOGUE-FIRST", " 尾段");
     if (text === "SPACE-DIALOGUE-DRAFT-FAIL") {
@@ -676,35 +677,43 @@ try {
   let same = await connect(draftResume);
   await same.request("desktop_space", { space: "dialogue", project: home });
   await same.wait(message => message.kind === "ready" && message.payload.project === home, "ordinary project");
-  const beforeDraft = same.messages.length;
-  await same.request("desktop_open", { view: { kind: "draft", project: home } });
-  await same.wait(message => message.kind === "ready" && message.payload.desktopDialogue.kind === "draft", "new ordinary session", beforeDraft);
-  await same.request("set_model", { provider: b.provider, modelId: b.id });
-  // The retry finishes offline. No client can send desktop_visit before the next Bridge restart.
-  same = await interruptOrdinary(same, draftResume, "UNFILED");
-  assert.equal((await same.request("get_messages")).interrupted?.text, "UNFILED");
-  await same.request("set_model", { provider: b.provider, modelId: b.id });
-  const retriedFile = (await same.request("get_state")).sessionFile.split("/").at(-1);
-  await prompt(same, "SPACE-OFFLINE-RETRY");
-  await waitForRuns(runs => runs.some(item => item.value.text === "OFFLINE-RETRY"));
-  const offline = once(same.ws, "close");
-  same.ws.terminate();
-  await offline;
-  splitReplies.get("offlineRetry").release();
-  const settledRuns = await waitForRuns(runs => !runs.some(item => item.value.session === retriedFile));
-  same = await restartOrdinary(draftResume);
-  const afterRetry = same.messages.find(message => message.kind === "ready").payload;
-  assert.equal(afterRetry.interrupted, false);
-  assert.ok(!settledRuns.some(item => item.value.text === "UNFILED"));
-  assert.deepEqual(afterRetry.desktopDialogue, { kind: "session", project: home, session: retriedFile });
-  const retriedHistory = await same.request("get_messages");
-  assert.equal(retriedHistory.interrupted, undefined);
-  assert.equal(retriedHistory.messages.length, 2);
-  assert.match(JSON.stringify(retriedHistory.messages.at(-1).content), /OFFLINE-RETRY 尾段/);
-  const nextDraft = same.messages.length;
-  await same.request("desktop_open", { view: { kind: "draft", project: home } });
-  await same.wait(message => message.kind === "ready", "draft after offline retry", nextDraft);
-  await same.request("set_model", { provider: b.provider, modelId: b.id });
+  const openBlankDraft = async client => {
+    const offset = client.messages.length;
+    await client.request("desktop_open", { view: { kind: "draft", project: home } });
+    const ready = (await client.wait(message => message.kind === "ready", "new ordinary session", offset)).payload;
+    assert.deepEqual(ready.desktopDialogue, { kind: "draft", project: home });
+    assert.equal(ready.interrupted, false);
+    assert.deepEqual((await client.request("get_messages")).messages, []);
+    await client.request("set_model", { provider: b.provider, modelId: b.id });
+  };
+  await openBlankDraft(same);
+  // Neither the initial reply nor a retry can rely on desktop_visit while the client is offline.
+  for (const prefix of ["OFFLINE-FIRST", "OFFLINE-RETRY"]) {
+    if (prefix === "OFFLINE-RETRY") {
+      same = await interruptOrdinary(same, draftResume, "UNFILED");
+      assert.equal((await same.request("get_messages")).interrupted?.text, "UNFILED");
+      await same.request("set_model", { provider: b.provider, modelId: b.id });
+    }
+    const session = (await same.request("get_state")).sessionFile.split("/").at(-1);
+    await prompt(same, "SPACE-" + prefix);
+    await waitForRuns(runs => runs.some(item => item.value.text === prefix));
+    const offline = once(same.ws, "close");
+    same.ws.terminate();
+    await offline;
+    splitReplies.get(prefix).release();
+    const settledRuns = await waitForRuns(runs => !runs.some(item => item.value.session === session));
+    same = await restartOrdinary(draftResume);
+    const ready = same.messages.find(message => message.kind === "ready").payload;
+    assert.equal(ready.interrupted, false);
+    assert.ok(!settledRuns.some(item => item.value.text === "UNFILED"));
+    assert.deepEqual(ready.desktopDialogue, { kind: "session", project: home, session });
+    const history = await same.request("get_messages");
+    assert.equal(history.interrupted, undefined);
+    assert.equal(history.messages.length, 2);
+    assert.ok(JSON.stringify(history.messages.at(-1).content).includes(prefix + " 尾段"));
+    assert.equal(splitAttempts.get(prefix), 1);
+    await openBlankDraft(same);
+  }
   const firstFile = (await same.request("get_state")).sessionFile;
   same = await interruptOrdinary(same, draftResume, "DIALOGUE-FIRST");
   await assert.rejects(access(firstFile), { code: "ENOENT" });
@@ -906,7 +915,7 @@ try {
   await prompt(cold, question, retrySubmission);
   assert.equal((await cold.request("get_messages")).interrupted, undefined);
   assert.equal(calls.length, callsBeforeRetry + 1);
-  assert.equal(splitReplies.size, 10);
+  assert.equal(splitReplies.size, 11);
   assert.ok([...splitAttempts.values()].every(count => count === 1));
   const terminalLease = randomUUID();
   const terminalScope = { project: home, lease: terminalLease };
