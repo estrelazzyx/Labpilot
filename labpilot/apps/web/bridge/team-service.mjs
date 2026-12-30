@@ -404,7 +404,7 @@ export class TeamService {
     if (!["running", "attention", "finished"].includes(filter)) throw new Error("无效的运行筛选。");
     const result = [];
     for (const project of projects) {
-      const candidates = this.store.runCandidates(project, filter === "finished");
+      const candidates = this.store.runCandidates(project, filter);
       for (const row of candidates) {
         const run = row.kind === "dialogue" ? this.dialogue(row.chatId, row.turn) : this.workflow(row.chatId, row.turn);
         if (!run) continue;

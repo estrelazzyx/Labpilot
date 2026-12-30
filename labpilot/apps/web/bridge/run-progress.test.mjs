@@ -4,7 +4,41 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { KnowledgeStore } from "./knowledge.mjs";
+import { openDialogue } from "./team-dialogue.mjs";
 import { TeamService } from "./team-service.mjs";
+
+test("run center keeps active dialogue and workflow visible behind 100 newer failed turns", async t => {
+  const storage = await mkdtemp(join(tmpdir(), "labpilot-run-index-"));
+  const service = new TeamService({ storage, run: () => assert.fail("unexpected model request") });
+  const { store } = service;
+  t.after(async () => { store.close(); await rm(storage, { recursive: true, force: true }); });
+  let now = Date.now();
+  t.mock.method(Date, "now", () => ++now);
+  const project = "/run-index";
+  const team = store.save(project, null, { name: "Team", main: { id: "main", name: "Coordinator" }, roles: [] });
+  const newChat = () => store.newChat(project, team.id, "main").id;
+  const user = { kind: "user", text: "Fixture" };
+  const open = (chat, turn, owner = "other-worker") =>
+    openDialogue(store, chat, turn, owner, 1, user, new AbortController().signal);
+  const active = open(newChat(), "active");
+  store.createExecution(newChat(), { turn: "workflow", status: "queued", tasks: [] }, {}, "other-worker", user);
+  const failures = newChat();
+  for (let i = 0; i < 100; i++) open(failures, "failed-" + i).end(true);
+
+  const index = filter => service.runIndex([project], filter);
+  assert.deepEqual(index("running").map(row => row.turn), ["workflow", "active"]);
+  assert.deepEqual(index("attention").map(row => row.turn), Array.from({ length: 60 }, (_, i) => "failed-" + (99 - i)));
+  assert.deepEqual(index("finished"), []);
+  active.end(false);
+  assert.deepEqual(index("running").map(row => row.turn), ["workflow"]);
+  assert.deepEqual(index("finished").map(row => row.turn), ["active"]);
+  assert.deepEqual(service.runIndex(["/separate-project"], "running"), []);
+
+  open(newChat(), "lost", service.workflowOwner + "lost");
+  const [interrupted] = index("attention");
+  assert.equal(interrupted.turn, "lost");
+  assert.equal(interrupted.status, "interrupted");
+});
 
 test("workflow progress reads only the selected public run from persisted state", async t => {
   const storage = await mkdtemp(join(tmpdir(), "labpilot-run-progress-"));
