@@ -1,0 +1,15 @@
+{
+  "product": "LabPilot",
+  "version": "0.53.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.52.1-rebuilt",
+    "artifact": "LabPilot-0.52.1-rebuilt-source.zip",
+    "sha256": "ea423b370344fe40b0b01dbdb1989fe5325d0c9ab7a03f0aa488c44050db49e7"
+  },
+  "archive": "LabPilot-0.53-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-report-integrity-ui.smoke.mjs",
+    "labpilot/release/manifest-053.json"
+  ]
+}

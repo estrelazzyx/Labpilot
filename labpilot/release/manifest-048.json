@@ -1,0 +1,16 @@
+{
+  "product": "LabPilot",
+  "version": "0.48.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.47-rebuilt",
+    "artifact": "LabPilot-0.47-rebuilt-source.zip",
+    "sha256": "c54b72d69ba9b38cf6efe4646c43b500f3ec2f17e62badad11ccf79895145c64"
+  },
+  "archive": "LabPilot-0.48-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-team-gate.mjs",
+    "labpilot/apps/web/bridge/material-team-gate-ui.smoke.mjs",
+    "labpilot/release/manifest-048.json"
+  ]
+}

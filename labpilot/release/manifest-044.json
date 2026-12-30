@@ -1,0 +1,16 @@
+{
+  "product": "LabPilot",
+  "version": "0.44.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.43-rebuilt",
+    "artifact": "LabPilot-0.43-rebuilt-source.zip",
+    "sha256": "cd219b1cbe0d7dd1e79f02f997542e4247ea39f56670ea1b97e4a083db9323fd"
+  },
+  "archive": "LabPilot-0.44-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/composer-latency-ui.smoke.mjs",
+    "labpilot/apps/web/src/workbench-surfaces.css",
+    "labpilot/release/manifest-044.json"
+  ]
+}

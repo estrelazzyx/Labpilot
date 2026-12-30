@@ -1,0 +1,12 @@
+services:
+  companion-ui:
+    build: .
+    ports:
+      - "127.0.0.1:8789:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 32
+    mem_limit: 96m

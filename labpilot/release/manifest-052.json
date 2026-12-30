@@ -1,0 +1,17 @@
+{
+  "product": "LabPilot",
+  "version": "0.52.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.51-rebuilt",
+    "artifact": "LabPilot-0.51-rebuilt-source.zip",
+    "sha256": "02dd5bf92fbad92100f6987e47d88c2b3f32eecf0dc948252331958754e07fc5"
+  },
+  "archive": "LabPilot-0.52-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-locked-repair.mjs",
+    "labpilot/apps/web/bridge/material-locked-repair.test.mjs",
+    "labpilot/apps/web/bridge/material-locked-repair-ui.smoke.mjs",
+    "labpilot/release/manifest-052.json"
+  ]
+}

@@ -1,0 +1,45 @@
+.research-brief { min-inline-size: 0; overflow-wrap: anywhere; }
+.research-brief small { color: var(--wb-muted, currentColor); }
+.report-result .research-brief p { font-size: 17px; line-height: 1.45; }
+.research-checks { margin-block: 10px; min-inline-size: 0; overflow-wrap: anywhere; }
+.research-checks h4 { font-size: 13px; margin: 0 0 4px; }
+.research-checks p { margin-block: 4px; font-size: 13px; line-height: 1.5; }
+.research-disclosure > summary, .additional-workflow-evidence > summary {
+  cursor: pointer;
+  padding-block: 5px;
+  font-size: 13px;
+}
+.research-disclosure > summary:focus-visible, .additional-workflow-evidence > summary:focus-visible {
+  outline: 2px solid var(--wb-accent, currentColor);
+  outline-offset: 2px;
+}
+.report-reading .compact-workflow-evidence { margin-block: 8px; }
+.compact-workflow-evidence article { min-inline-size: 0; }
+.compact-workflow-evidence article strong { min-inline-size: 0; }
+.compact-workflow-evidence .workflow-evidence-name {
+  display: inline-block;
+  max-inline-size: min(100%, 27ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.compact-workflow-evidence .workflow-evidence-line { white-space: normal; }
+@media (max-height: 620px) {
+  .report-reading .report-detail-heading { margin-block: 7px 5px; }
+  .report-reading .report-result { padding-block: 5px; }
+}
+
+.research-source-entry { margin-block: 8px; min-inline-size: 0; }
+.research-source-entry h4 { font-size: 13px; margin: 0 0 4px; }
+.research-source-entry p { font-size: 13px; }
+.report-full-analysis[open] > summary, .workflow-full-analysis[open] > summary { margin-block-end: 8px; }
+
+.compact-workflow-evidence article button {
+  color: var(--wb-accent, currentColor);
+  border: 1px solid var(--wb-border);
+  background: transparent;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.compact-workflow-evidence article button:hover { background: var(--wb-raised); }

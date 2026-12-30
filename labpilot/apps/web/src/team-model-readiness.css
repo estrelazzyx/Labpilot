@@ -1,0 +1,31 @@
+.team-model-readiness-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-width: 0; }
+.team-model-readiness-detail { display: grid; gap: 3px; min-width: 0; }
+.team-model-readiness-status { display: flex; flex-wrap: wrap; gap: 2px 9px; }
+.team-model-readiness-row :is(code,small,span) { overflow-wrap: anywhere; font-size: 11px; }
+.team-model-readiness-row code { color: var(--wb-text); }
+.team-model-readiness-row span[data-model-configured=false],
+.team-model-readiness-row small:is([data-model-probe=timeout],[data-model-probe=failed],[data-model-probe=missing]) { color: var(--wb-warning); }
+.team-model-readiness-row small[data-model-probe=passed] { color: var(--wb-accent); }
+.team-model-readiness-row button { flex: 0 0 auto; }
+.team-model-dialog {
+  width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0;
+  color: var(--wb-text); background: var(--wb-surface); border: 1px solid var(--wb-border);
+  border-radius: 10px; box-shadow: 0 20px 70px var(--wb-shadow); font-size: 13px;
+}
+.team-model-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.team-model-dialog::backdrop { background: #101c1a84; }
+.team-model-dialog :is(header,footer) { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; gap: 8px; }
+.team-model-dialog header { border-bottom: 1px solid var(--wb-border); }
+.team-model-dialog footer { border-top: 1px solid var(--wb-border); justify-content: flex-start; flex-wrap: wrap; }
+.team-model-dialog h3 { margin: 0; font-size: 16px; }
+.team-model-dialog-body { overflow: auto; padding: 10px 14px; }
+.team-model-dialog-body p { margin: 4px 0 8px; color: var(--wb-muted); line-height: 1.5; }
+.team-model-dialog ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.team-model-dialog li { border-top: 1px solid var(--wb-border); padding: 7px 0; display: grid; gap: 4px; }
+.team-model-dialog button { border: 1px solid var(--wb-border); color: var(--wb-text); background: var(--wb-surface); border-radius: 6px; padding: 5px 8px; }
+.team-workspace .team-model-dialog button:hover:not(:disabled) { background: var(--wb-selected); }
+.team-model-blocked { color: var(--wb-warning); font-size: 12px; }
+.team-model-check-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+@media (max-width: 650px) { .team-model-check-trigger span { display: none; } }
+.team-model-editor-note { color: var(--wb-muted); font-size: 12px; margin: 4px 0; }
+.team-workspace .team-model-dialog button:focus-visible { outline: 2px solid var(--wb-accent); outline-offset: 2px; }

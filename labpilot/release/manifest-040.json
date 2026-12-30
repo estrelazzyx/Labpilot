@@ -1,0 +1,25 @@
+{
+  "product": "LabPilot",
+  "version": "0.40.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.39-rebuilt",
+    "artifact": "LabPilot-0.39-rebuilt-source.zip",
+    "sha256": "7bfc3e2aeeb0a9ab11bfef9019f566190fa31bec19c8fa90b0c8c3046cd1e5be"
+  },
+  "archive": "LabPilot-0.40-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/desktop/PilotIcon.swift",
+    "labpilot/apps/web/src/MaterialClaims.tsx",
+    "labpilot/apps/web/src/OfflineResearchExample.tsx",
+    "labpilot/apps/web/bridge/offline-research-example-ui.smoke.mjs",
+    "labpilot/release/manifest-040.json",
+    "labpilot/release/install-and-rollback-040.md"
+  ],
+  "retainedMac039": {
+    "artifact": "LabPilot-macOS-arm64-v0.39-rebuilt-test.zip",
+    "sha256": "66f58a9165eeebf9dc29b5892b13c7920f9369018e15802d715f5e09515cbf01",
+    "includedPackagingPatchSha256": "6f52ccc19c345d17c1cb436affff6759b41dc29fc8b3dee4a3838cc6727075b1",
+    "iconSourceSha256": "bff72051a229179772517de9fe0aac8141fb1839854bcbc776091792c60e47db"
+  }
+}

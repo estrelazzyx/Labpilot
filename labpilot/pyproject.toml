@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools==75.8.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "labpilot"
+version = "0.1.0"
+description = "LabPilot local experiment service"
+requires-python = ">=3.9"
+dependencies = [
+  "fastapi==0.115.12",
+  "pydantic==2.10.6",
+  "tomli==2.4.1; python_version < '3.11'",
+  "uvicorn==0.34.0",
+]
+
+[project.optional-dependencies]
+test = [
+  "httpx==0.28.1",
+  "pytest==8.3.5",
+]
+
+[project.scripts]
+labpilot-api = "app.main:run"
+
+[tool.setuptools.packages.find]
+where = ["services/api"]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["services/api"]
+addopts = "-q"

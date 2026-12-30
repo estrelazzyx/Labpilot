@@ -1,0 +1,15 @@
+{
+  "product": "LabPilot",
+  "version": "0.51.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.50-rebuilt",
+    "artifact": "LabPilot-0.50-rebuilt-source.zip",
+    "sha256": "b0c93d86455526e9786f389f933b617075684ce0f08b92da3573a10c9791cec4"
+  },
+  "archive": "LabPilot-0.51-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-peer-acceptance-ui.smoke.mjs",
+    "labpilot/release/manifest-051.json"
+  ]
+}

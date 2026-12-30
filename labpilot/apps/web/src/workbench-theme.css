@@ -1,0 +1,296 @@
+/* Neutral surfaces stay fixed as users switch accent colors. */
+:root {
+  --wb-page: #15161b;
+  --wb-side: #191a22;
+  --wb-surface: #202127;
+  --wb-raised: #282a34;
+  --wb-selected: #30344c;
+  --wb-border: #343641;
+  --wb-control: #696d81;
+  --wb-text: #e8eaf1;
+  --wb-muted: #a6abba;
+  --wb-accent: #b2b7ff;
+  --wb-action: #5556d7;
+  --wb-on-action: #fff;
+  --wb-success: #85cfac;
+  --wb-warning-bg: #34291f;
+  --wb-warning: #f2cc95;
+  --wb-error-bg: #39252d;
+  --wb-error: #ffb7c4;
+  --wb-shadow: #08091080;
+  --wb-overlay: #090a126e;
+  --wb-terminal: #171820;
+  --accent: var(--wb-action);
+}
+
+:root[data-theme="light"] {
+  --wb-page: #fff;
+  --wb-side: #f6f7f9;
+  --wb-surface: #fff;
+  --wb-raised: #f0f1f5;
+  --wb-selected: #e9ebfb;
+  --wb-border: #dfe1e9;
+  --wb-control: #838799;
+  --wb-text: #20222b;
+  --wb-muted: #565b70;
+  --wb-accent: #4943bd;
+  --wb-action: #4b42cf;
+  --wb-success: #246b47;
+  --wb-warning-bg: #fff3e0;
+  --wb-warning: #714711;
+  --wb-error-bg: #fbe8ed;
+  --wb-error: #8d304c;
+  --wb-shadow: #17192a25;
+  --wb-overlay: #1b1c3429;
+  --wb-terminal: #f3f4f7;
+}
+
+:root[data-theme="dark"][data-accent="violet"] {
+  --wb-accent: #d7baff;
+  --wb-action: #8047bd;
+  --wb-selected: #3a304c;
+}
+:root[data-theme="light"][data-accent="violet"] {
+  --wb-accent: #6a3a9a;
+  --wb-action: #703bb0;
+  --wb-selected: #f0e8fa;
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --wb-accent: #a9d0ff;
+  --wb-action: #2665ae;
+  --wb-selected: #283a53;
+}
+:root[data-theme="light"][data-accent="blue"] {
+  --wb-accent: #26598d;
+  --wb-action: #285e9d;
+  --wb-selected: #e5effa;
+}
+
+:root[data-theme], :root[data-theme] body {
+  color: var(--wb-text);
+  background: var(--wb-page);
+}
+
+:root[data-theme] :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+
+[data-desktop] .sidebar-brand,
+[data-desktop] .chat-header,
+[data-desktop] .inspector-head {
+  height: 53px;
+  flex-basis: 53px;
+}
+
+[data-desktop] .chat-header {
+  padding-inline: 16px;
+  gap: 10px;
+  border-color: var(--wb-border);
+}
+
+[data-desktop] .sidebar-brand { margin-bottom: 10px; }
+[data-desktop] .sidebar-brand strong { font-weight: 650; }
+[data-desktop] .sidebar-bottom {
+  display: flex;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wb-border);
+}
+[data-desktop] .sidebar-bottom .side-link { width: auto; }
+[data-desktop] .header-context .workspace-name { font-weight: 600; }
+[data-desktop] .desktop-dialogue-surface .empty-chat { padding-block: clamp(10px, 2dvh, 22px); }
+[data-desktop] .empty-chat p { margin-bottom: 14px; }
+[data-desktop] .desktop-spaces { border-color: var(--wb-border); padding: 2px; }
+[data-desktop] .desktop-spaces button { min-height: 26px; }
+[data-desktop] .team-chat-heading { min-height: 0; padding-block: 8px; }
+[data-desktop] .team-chat-heading h2 { font-size: 15px; }
+[data-desktop] .composer-area { padding: 9px clamp(12px, 2.8vw, 28px) 8px; }
+[data-desktop] .composer textarea { min-height: 60px; padding-top: 10px; }
+[data-desktop] .composer-bottom { min-height: 39px; }
+[data-desktop] .composer-hint { margin-top: 5px; }
+[data-desktop] .composer-hint:empty { display: none; }
+[data-desktop] .message-list { padding-block: 18px; }
+
+.workspace-tools { position: relative; }
+.workspace-tools summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  color: var(--wb-muted);
+  cursor: pointer;
+}
+.workspace-tools summary::-webkit-details-marker { display: none; }
+.workspace-tools[open] summary,
+.workspace-tools summary:hover { background: var(--wb-raised); color: var(--wb-text); }
+.workspace-tool-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  display: grid;
+  padding: 5px;
+  min-width: 150px;
+  z-index: 22;
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px var(--wb-shadow);
+}
+.workspace-tool-list button { display: flex; justify-content: flex-start; gap: 9px; width: 100%; white-space: nowrap; font-size: 12px; }
+
+:root[data-theme] :is(.desktop-shell, .chat-shell, .team-workspace, .team-conversation) {
+  background: var(--wb-page);
+  color: var(--wb-text);
+}
+:root[data-theme] :is(.app-sidebar, .inspector, .team-controls, .desktop-team-inspector, .settings-sidebar, .provider-list-panel) {
+  background: var(--wb-side);
+  color: var(--wb-text);
+  border-color: var(--wb-border);
+}
+:root[data-theme] :is(.team-workspace) {
+  --team-surface: var(--wb-surface);
+  --team-muted: var(--wb-muted);
+  --team-border: var(--wb-border);
+  --team-accent: var(--wb-accent);
+}
+:root[data-theme] :is(.team-compose, .team-chat-heading, .inspector-head, .desktop-project-threads,
+.team-find, .team-role-status, .settings-savebar, .settings-section-title, .setting-row, .desktop-git-diff,
+.desktop-runs li, .team-activity-log) { border-color: var(--wb-border); }
+:root[data-theme] :is(.composer, .dropdown, .slash-menu, .project-popover, .project-dialog,
+.settings-dialog, .settings-main, .settings-band, .provider-editor, .model-editor-row, .compact-select-menu,
+.desktop-palette, .settings-nav.active, .settings-account, .first-model-setup, .desktop-git button,
+.team-session-actions, .team-model-editor, .team-skill-options, .team-workflow-board, .team-workflow-scope,
+.team-setup-note, .team-approval, .desktop-runs nav button, .inspector-card,
+.knowledge-panel, .confirm-dialog, .terminal-confirm) {
+  background: var(--wb-surface);
+  color: var(--wb-text);
+  border-color: var(--wb-border);
+}
+:root[data-theme] :is(.header-context .workspace-name, .desktop-search-trigger, .desktop-shell:not([data-desktop]) .new-chat, .project-search, .directory-search, .provider-logo,
+.compact-select, .settings-field input, .project-name-field input, .first-model-setup input, .first-model-setup select,
+.team-workspace input:not([type=checkbox]), .team-workspace select, .team-workspace textarea,
+.team-workspace .team-turn-status button, .desktop-git-diff pre, .segmented, .px-input,
+.user-message, .team-message.team-user, .team-avatar, .team-mention, .team-compose-quote, .agent-mark,
+.project-recents, .project-results, .desktop-runs nav button:hover) {
+  background: var(--wb-raised);
+  color: var(--wb-text);
+  border-color: var(--wb-border);
+}
+:root[data-theme] :is(.composer textarea, .project-search input, .directory-search input, .desktop-palette input) {
+  color: var(--wb-text);
+}
+:root[data-theme] :is(input, textarea)::placeholder { color: var(--wb-muted); opacity: 1; }
+:root[data-theme] :is(.sidebar-brand small, .header-actions > button:not([aria-expanded="true"]), .connection,
+.desktop-project-list h2, .desktop-project-list small, .desktop-thread small, .composer-hint,
+.empty-chat p, .chat-title, .option, .menu-empty, .settings-heading p,
+.settings-group-label, .settings-muted, .settings-field small, .settings-section-title small,
+.settings-section-block p, .segmented button:not(.active),
+.setting-row p, .setting-row small, .editor-title p, .provider-row small, .desktop-runs p,
+.desktop-run-list small, .desktop-run-list time, .first-model-setup p, .first-model-setup small,
+.team-stream-label, .team-executed-skills, .team-research-sources, .project-empty,
+.desktop-palette footer, .desktop-palette [role=option] small, .desktop-git small, .dialogue-live) {
+  color: var(--wb-muted);
+}
+:root[data-theme] :is(.brand-symbol, .desktop-thread svg, .desktop-project-row svg, .welcome-eyebrow,
+.agent-mark svg, .first-model-close, .first-model-links button, .terminal-toolbar button,
+.dialogue-live button, .composer-bottom .clear-draft, .team-quote a, .knowledge-sources a, .desktop-palette label) {
+  color: var(--wb-accent);
+}
+:root[data-theme] :is(.desktop-git h3, .settings-heading h1, .settings-nav, .editor-title h2, .setting-row strong,
+.provider-row strong, .settings-field label, .first-model-setup label, .desktop-spaces button) { color: var(--wb-text); }
+:root[data-theme] :is(.desktop-spaces button[aria-pressed="true"], .desktop-palette [aria-selected="true"],
+.desktop-project-list section.active .desktop-project-row, .provider-row.active, .segmented button.active,
+.team-workspace button[aria-pressed=true], .team-workspace button[aria-current=true],
+.desktop-git button[aria-pressed="true"], .desktop-runs nav button[aria-pressed="true"],
+.settings-nav.active,
+.header-actions button[aria-expanded="true"], .dropdown .selected, .project-results .is-current) {
+  background: var(--wb-selected);
+  color: var(--wb-text);
+  border-color: var(--wb-control);
+}
+:root[data-theme] :is(.send-button, .team-workspace button.primary, .first-model-trigger,
+.first-model-submit, .primary-action, .project-primary) {
+  background: var(--wb-action);
+  color: var(--wb-on-action);
+  border-color: transparent;
+}
+:root[data-theme] .connection.on { color: var(--wb-success); }
+:root[data-theme] :is(.team-session-actions, .team-message .team-quote, .desktop-palette label, .desktop-palette footer) {
+  border-color: var(--wb-border);
+}
+:root[data-theme] :is(.team-workspace .team-reply-button, .team-workspace .team-inspector-toggle):hover {
+  background: var(--wb-raised);
+  color: var(--wb-text);
+}
+:root[data-theme] :is(.send-button, .first-model-trigger):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-action) 92%, #000);
+}
+:root[data-theme] :is(.team-template-open, .team-workspace button.primary:hover) {
+  background: var(--wb-action) !important;
+  color: var(--wb-on-action);
+}
+:root[data-theme] :is(.team-error, .settings-error, .project-error, .inspector-error, .composer-error) {
+  background: var(--wb-error-bg);
+  color: var(--wb-error);
+  border-color: var(--wb-error);
+}
+:root[data-theme] :is(.terminal-error, .first-model-field-error, .first-model-result) { color: var(--wb-error); }
+:root[data-theme] :is(.composer-notice, .team-setup-note) {
+  color: var(--wb-warning);
+  background: var(--wb-warning-bg);
+  border-color: var(--wb-border);
+}
+:root[data-theme="light"] .desktop-git-diff [data-line="add"] { background: #e0f1e5; color: #235a3c; }
+:root[data-theme="light"] .desktop-git-diff [data-line="remove"] { background: #f6e4e8; color: #852e3f; }
+:root[data-theme="light"] :is(.team-executed-skills, .team-stream-label) { color: var(--wb-accent) !important; }
+
+.desktop-terminal-dock {
+  flex: 0 0 clamp(147px, 32dvh, 290px);
+  min-width: 0;
+  min-height: 0;
+  border-top: 1px solid var(--wb-border);
+}
+.desktop-terminal-dock .terminal-panel { min-height: 0; background: var(--wb-side); color: var(--wb-text); }
+.desktop-terminal-dock[data-collapsed="true"] { flex-basis: 35px; overflow: hidden; }
+.desktop-terminal-dock[data-collapsed="true"] :is(.terminal-notice, .terminal-error) { display: none; }
+.desktop-terminal-dock .terminal-toolbar {
+  min-height: 34px;
+  padding: 4px 12px;
+  gap: 8px;
+  border-color: var(--wb-border);
+}
+.desktop-terminal-dock .terminal-toolbar strong { white-space: nowrap; }
+.desktop-terminal-dock .terminal-toolbar code { min-width: 0; max-width: 36%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-terminal-dock .terminal-toolbar span,
+.desktop-terminal-dock .terminal-toolbar code,
+.desktop-terminal-dock .terminal-notice { color: var(--wb-muted); font-size: 11px; }
+.desktop-terminal-dock .terminal-toolbar button,
+.terminal-confirm button {
+  border: 1px solid var(--wb-border);
+  background: var(--wb-surface);
+  border-radius: 5px;
+  min-height: 24px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  color: var(--wb-text);
+}
+.terminal-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 8px; padding: 5px 7px; font-size: 12px; }
+.terminal-confirm span { flex: 1 1 200px; }
+.desktop-terminal-dock .terminal-screen { min-height: 0; padding: 4px 7px; background: var(--wb-terminal); }
+.desktop-terminal-dock .terminal-screen .xterm-viewport { background: var(--wb-terminal); }
+
+@media (max-width: 850px) {
+  [data-desktop] .chat-header { padding-inline: 8px; }
+  [data-desktop] .header-context .project-picker { width: min(38vw, 175px); }
+  [data-desktop] .empty-chat h1 { font-size: 24px; margin-bottom: 7px; }
+}
+
+@media (max-width: 475px) {
+  [data-desktop] .desktop-spaces button { padding-inline: 5px; }
+  [data-desktop] .chat-header { gap: 6px; }
+  [data-desktop] .header-context .project-picker { width: min(29vw, 105px); }
+  [data-desktop] .terminal-toolbar code { display: none; }
+}

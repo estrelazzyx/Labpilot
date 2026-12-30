@@ -1,0 +1,53 @@
+.knowledge-panel {
+  display: grid;
+  gap: 13px;
+  padding: 16px;
+}
+.knowledge-panel h3, .knowledge-panel h4, .knowledge-panel p, .knowledge-panel ul {
+  margin: 0;
+}
+.knowledge-panel form, .knowledge-panel label {
+  display: grid;
+  gap: 6px;
+}
+.knowledge-panel form button {
+  justify-self: start;
+}
+.knowledge-panel input:not([type="checkbox"]), .knowledge-panel select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  color: inherit;
+  background: rgba(128, 128, 128, .10);
+  border: 1px solid rgba(128, 128, 128, .4);
+  border-radius: 6px;
+}
+.knowledge-panel select option {
+  color: #111;
+}
+.knowledge-panel label.knowledge-consent {
+  display: flex;
+  align-items: start;
+}
+.knowledge-panel li, .knowledge-sources summary {
+  overflow-wrap: anywhere;
+}
+.knowledge-sources {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.knowledge-sources details {
+  padding: 7px 9px;
+  border: 1px solid rgba(128, 128, 128, .4);
+  border-radius: 6px;
+}
+.knowledge-sources summary {
+  cursor: pointer;
+}
+.knowledge-sources pre {
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

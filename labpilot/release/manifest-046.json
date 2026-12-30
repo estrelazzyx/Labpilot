@@ -1,0 +1,17 @@
+{
+  "product": "LabPilot",
+  "version": "0.46.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.45-rebuilt",
+    "artifact": "LabPilot-0.45-rebuilt-source.zip",
+    "sha256": "27d53f9f6f186522801f273568ebb04ba9b21baa10ad0e6cd23a3f7517d6e72d"
+  },
+  "archive": "LabPilot-0.46-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/single-transport-preload.mjs",
+    "labpilot/apps/web/bridge/single-transport-preload.test.mjs",
+    "labpilot/apps/web/bridge/single-transport-ui.smoke.mjs",
+    "labpilot/release/manifest-046.json"
+  ]
+}

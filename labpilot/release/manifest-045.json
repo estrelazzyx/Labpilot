@@ -1,0 +1,16 @@
+{
+  "product": "LabPilot",
+  "version": "0.45.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.44-rebuilt",
+    "artifact": "LabPilot-0.44-rebuilt-source.zip",
+    "sha256": "50d54a35671661e68d46d8798a589f4a325bcde96cb2683cd4cdccf6dac45292"
+  },
+  "archive": "LabPilot-0.45-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/team-navigation-ui.smoke.mjs",
+    "labpilot/apps/web/src/team-navigation.css",
+    "labpilot/release/manifest-045.json"
+  ]
+}

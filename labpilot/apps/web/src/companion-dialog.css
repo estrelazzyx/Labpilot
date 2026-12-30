@@ -1,0 +1,19 @@
+.companion-dialog form,.companion-pairing { display: grid; gap: 8px; }
+.companion-dialog .companion-add { grid-template-columns: minmax(0,1fr) auto; align-items: end; margin: 10px 0 16px; }
+.companion-dialog label { display: grid; gap: 5px; font-size: 12px; }
+.companion-dialog label span { color: var(--wb-muted); }
+.companion-dialog :is(input,select) { width: 100%; background: var(--wb-bg); color: var(--wb-text); border: 1px solid var(--wb-border); border-radius: 6px; padding: 7px 8px; }
+.companion-dialog :is(form,.companion-pairing) button { justify-self: start; }
+.companion-pairing input { font-family: ui-monospace,monospace; }
+.companion-pairing strong { overflow-wrap: anywhere; }
+.companion-dialog h4 { margin: 12px 0 2px; font-size: 14px; }
+.companion-dialog :is(.companion-devices,.companion-audit ul) li { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.companion-dialog li div { min-width: 0; overflow-wrap: anywhere; }
+.companion-dialog li small { display: block; color: var(--wb-muted); }
+.companion-dialog li button { white-space: nowrap; }
+.companion-dialog .companion-audit { border-top: 1px solid var(--wb-border); margin-top: 12px; }
+.companion-dialog .companion-notice { display: flex; align-items: start; gap: 8px; }
+.companion-dialog .companion-notice input { appearance: auto; width: auto; accent-color: var(--wb-accent); }
+.companion-address { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.companion-address strong,.companion-address small { display: block; overflow-wrap: anywhere; }
+.companion-check { margin-block: 10px; }

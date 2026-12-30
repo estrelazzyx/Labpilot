@@ -1,0 +1,15 @@
+{
+  "product": "LabPilot",
+  "version": "0.52.1-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.52-rebuilt",
+    "artifact": "LabPilot-0.52-rebuilt-source.zip",
+    "sha256": "a2a8e8eba9187115e7bfe64c1ec534849f8fd2cc15b1f262a4671926cdf8dbb5"
+  },
+  "archive": "LabPilot-0.52.1-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-report-preservation-ui.smoke.mjs",
+    "labpilot/release/manifest-052.1.json"
+  ]
+}

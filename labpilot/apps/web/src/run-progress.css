@@ -1,0 +1,136 @@
+.desktop-runs > header > button { color: var(--wb-text); border-color: var(--wb-border); background: var(--wb-surface); }
+.header-actions .desktop-run-trigger[aria-expanded=true] { color: var(--wb-text); background: var(--wb-selected); }
+.desktop-runs > header p { margin: 4px 0 0; }
+.run-center-layout { margin-top: 18px; min-width: 0; }
+.desktop-runs[data-run-detail=true] .run-center-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.65fr);
+  border: 1px solid var(--wb-border);
+  border-radius: 9px;
+  background: var(--wb-surface);
+}
+.run-index { min-width: 0; }
+.run-index h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 660;
+}
+.desktop-runs[data-run-detail=true] .run-index { padding: 15px 11px; background: var(--wb-page); border-radius: 9px 0 0 9px; }
+.desktop-runs .run-index nav { margin: 8px 0 10px; }
+.desktop-run-list li button[aria-current=true] { background: var(--wb-selected); color: var(--wb-text); }
+.desktop-run-list li button > svg { color: var(--wb-muted); flex-shrink: 0; }
+.desktop-runs[data-run-detail=true] .desktop-run-list li button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 6px;
+}
+.desktop-runs[data-run-detail=true] .run-index-state { grid-row: 2; }
+.desktop-runs[data-run-detail=true] .desktop-run-list li button > svg { grid-area: 1/2/3/3; }
+.run-progress {
+  min-width: 0;
+  font-size: 13px;
+  padding: 18px clamp(15px, 3vw, 32px);
+  border-inline-start: 1px solid var(--wb-border);
+}
+.run-progress > header { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.run-progress h2 { font-size: 17px; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+.desktop-runs .run-progress-state { margin: 4px 0 0; color: var(--wb-accent); font-weight: 610; }
+.desktop-runs .run-progress-state:is([data-state=failed], [data-state=interrupted], [data-state=partial]) { color: var(--wb-warning); }
+.desktop-runs :is(.run-open-origin, .run-progress-back) {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  align-self: flex-start;
+  border-color: var(--wb-border);
+  background: var(--wb-surface);
+  color: var(--wb-accent);
+  white-space: nowrap;
+}
+.desktop-runs :is(.run-open-origin, .run-progress-back):hover:not(:disabled) { background: var(--wb-selected); }
+.desktop-runs .run-progress-back { display: none; }
+.run-current { display: flex; align-items: center; gap: 8px; margin-top: 15px; }
+.run-current small, .run-current strong { display: block; }
+.run-current small { color: var(--wb-muted); font-size: 11px; }
+.desktop-runs .run-progress-note, .desktop-runs .run-stale {
+  margin: 13px 0 0;
+  padding: 7px 9px;
+  border-inline-start: 2px solid var(--wb-warning);
+  background: var(--wb-warning-bg);
+  color: var(--wb-warning);
+}
+.run-task-list { list-style: none; padding: 0; margin: 16px 0 0; }
+.run-task-list > li { border-top: 1px solid var(--wb-border); padding: 11px 0; }
+.run-task-heading { display: flex; align-items: center; gap: 8px; }
+.run-task-heading > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.run-task-heading strong, .run-task-heading small { display: block; }
+.run-task-heading small { color: var(--wb-muted); font-size: 11px; margin-top: 2px; }
+.run-task-heading small span { font-weight: 650; }
+.run-task-list li[data-task-state=running] small span { color: var(--wb-accent); }
+.run-task-list li:is([data-task-state=blocked], [data-task-state=failed]) small span { color: var(--wb-warning); }
+.desktop-runs .run-dependencies, .desktop-runs .run-task-failure { display: block; margin: 4px 0 0 35px; overflow-wrap: anywhere; }
+.desktop-runs .run-task-failure { color: var(--wb-error); }
+.run-task-list details { margin: 5px 0 0 30px; }
+.run-task-list summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--wb-accent);
+  padding: 3px;
+}
+.run-task-list summary::-webkit-details-marker { display: none; }
+.run-task-list details[open] summary svg { transform: rotate(90deg); }
+.run-task-list pre { font: inherit; margin: 4px 0 0; padding: 9px; background: var(--wb-raised); white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-progress-empty { margin-top: 14px; }
+@media (max-width: 920px) {
+  .desktop-runs[data-run-detail=true] .run-center-layout { display: block; }
+  .desktop-runs[data-run-detail=true] .run-index { display: none; }
+  .desktop-runs .run-progress-back { display: inline-flex; margin-bottom: 10px; }
+  .run-progress { border-inline-start: 0; padding: 12px; }
+}
+@media (max-width: 560px) {
+  .desktop-runs .desktop-run-list li button { grid-template-columns: minmax(0, 1fr) auto; }
+  .desktop-run-list .run-index-state { grid-row: 2; }
+  .desktop-run-list li button > svg { grid-area: 1/2/3/3; }
+  .run-progress > header { flex-wrap: wrap; }
+}
+
+
+/* The same progress surface docks in a wide window and enters the modal top layer in a narrow window. */
+[data-desktop] dialog.desktop-runs {
+  position: static;
+  flex: 0 0 clamp(320px, 28vw, 390px);
+  inline-size: auto;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 15px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--wb-side);
+  color: var(--wb-text);
+  border: 0;
+  border-inline-start: 1px solid var(--wb-border);
+}
+[data-desktop] dialog.desktop-runs:not([open]) { display: none; }
+.desktop-runs #workbench-run-title { margin: 0; font-size: 17px; }
+.desktop-runs .run-panel-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+.desktop-runs[data-run-detail=true] .run-center-layout { display: block; border: 0; background: transparent; }
+.desktop-runs[data-run-detail=true] .run-index { display: none; }
+.desktop-runs .run-progress { border: 0; padding: 0; }
+.desktop-runs .run-progress-back { display: inline-flex; margin-bottom: 12px; }
+.desktop-runs .desktop-run-list li button { grid-template-columns: minmax(0, 1fr) auto; }
+.desktop-runs .run-index-state { grid-row: 2; }
+.desktop-runs .desktop-run-list li button > svg { grid-area: 1/2/3/3; }
+@media (max-width: 1099px) {
+  [data-desktop] dialog.desktop-runs {
+    position: fixed;
+    inset: 0 0 0 auto;
+    inline-size: min(440px, calc(100vw - 36px));
+    block-size: 100dvh;
+    box-shadow: -8px 0 40px var(--wb-shadow);
+  }
+  dialog.desktop-runs::backdrop { background: var(--wb-overlay); }
+}

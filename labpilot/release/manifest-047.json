@@ -1,0 +1,17 @@
+{
+  "product": "LabPilot",
+  "version": "0.47.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.46-rebuilt",
+    "artifact": "LabPilot-0.46-rebuilt-source.zip",
+    "sha256": "e93d4e71ed86f3d98ac8ad16ce3476786245a05e79bce6d65a0fb6671f1b2500"
+  },
+  "archive": "LabPilot-0.47-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/src/ResearchOverview.tsx",
+    "labpilot/apps/web/src/research-overview.css",
+    "labpilot/apps/web/bridge/research-first-screen-ui.smoke.mjs",
+    "labpilot/release/manifest-047.json"
+  ]
+}

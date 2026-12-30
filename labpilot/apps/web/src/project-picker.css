@@ -1,0 +1,79 @@
+.project-picker, .project-dialog {
+  --project-surface: var(--wb-surface);
+  --project-input: var(--wb-raised);
+  --project-hover: var(--wb-raised);
+  --project-selected: var(--wb-selected);
+  --project-border: var(--wb-border);
+  --project-control-border: var(--wb-control);
+  --project-text: var(--wb-text);
+  --project-muted: var(--wb-muted);
+  --project-focus: var(--wb-accent);
+  color: var(--project-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.project-picker { position: relative; margin: 0 12px 12px; }
+.project-picker button, .project-picker input { font-family: inherit; line-height: inherit; }
+.project-picker svg { flex-shrink: 0; }
+.project-picker .workspace-name { width: 100%; margin: 0; padding: 9px 10px; gap: 8px; border: 0; border-radius: 7px; background: var(--project-input); color: var(--project-text); font-size: 14px; font-weight: 600; text-align: left; }
+.project-picker .workspace-name span { flex: 1; white-space: nowrap; }
+.project-picker .workspace-name[aria-expanded="true"] { background: var(--project-hover); }
+.project-popover { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; width: min(360px, calc(100vw - 32px)); background: var(--project-surface); color: var(--project-text); border: 1px solid var(--project-border); border-radius: 10px; box-shadow: 0 16px 48px #0009; overflow: hidden; }
+.project-search { display: flex; align-items: center; gap: 8px; margin: 12px; padding: 9px 11px; border: 1px solid var(--project-control-border); border-radius: 8px; background: var(--project-input); color: var(--project-muted); }
+.project-search input { min-width: 0; width: 100%; border: 0; outline: none; background: transparent; color: var(--project-text); font: inherit; font-size: 13px; }
+.project-picker input::placeholder { color: var(--project-muted); opacity: 1; }
+.project-search:focus-within { border-color: var(--project-focus); }
+.project-recents { padding: 0 16px 7px; font-size: 12px; font-weight: 500; color: var(--project-muted); }
+.project-results { max-height: 280px; overflow: auto; padding: 0 6px 6px; }
+.project-results button { width: 100%; display: flex; gap: 10px; text-align: left; align-items: center; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: var(--project-muted); }
+.project-results button > span { flex: 1; min-width: 0; }
+.project-results strong, .project-results small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-results strong { color: var(--project-text); font-size: 13px; font-weight: 600; }
+.project-results small { font-size: 12px; margin-top: 4px; color: var(--project-muted); }
+.project-results button.is-current { background: var(--project-selected); color: var(--project-focus); }
+.project-actions { border-top: 1px solid var(--project-border); padding: 6px; }
+.project-actions button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px; color: var(--project-text); border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 13px; }
+.project-actions button span { margin-left: auto; font-size: 12px; color: var(--project-muted); }
+.project-picker button:not(:disabled):hover { background-color: var(--project-hover); }
+.project-picker .project-results button.is-current:not(:disabled):hover { background-color: #454545; }
+.project-picker button:disabled { opacity: .45; cursor: not-allowed; }
+.project-picker button:focus-visible, .project-picker input:focus-visible, .project-picker summary:focus-visible { outline: 2px solid var(--project-focus); outline-offset: 2px; }
+.project-dialog { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow: auto; padding: 0; border: 1px solid var(--project-border); border-radius: 14px; background: var(--project-surface); box-shadow: 0 24px 90px #000b; }
+.project-dialog::backdrop { background: #0009; backdrop-filter: blur(3px); }
+.project-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 24px 16px; gap: 12px; }
+.project-dialog-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.project-dialog-head p { font-size: 12px; color: var(--project-muted); margin: 8px 0 0; line-height: 1.6; }
+.project-dialog-head > button, .directory-toolbar > button { border: 0; background: transparent; border-radius: 6px; padding: 7px; display: flex; color: var(--project-muted); }
+.directory-toolbar { display: flex; align-items: center; gap: 5px; padding: 8px 18px; border-block: 1px solid var(--project-border); }
+.directory-toolbar nav { display: flex; overflow: auto; align-items: center; min-width: 0; gap: 2px; }
+.directory-toolbar nav span { display: flex; align-items: center; color: var(--project-muted); }
+.directory-toolbar nav button { border: 0; background: transparent; color: var(--project-text); padding: 7px 5px; white-space: nowrap; border-radius: 4px; font-size: 12px; }
+.directory-search { margin: 14px 24px 8px; }
+.directory-list { height: 240px; overflow: auto; padding: 4px 16px; }
+.directory-list > button { border: 0; background: transparent; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--project-muted); padding: 11px 10px; border-radius: 8px; font-size: 13px; }
+.directory-list > button span { color: var(--project-text); flex: 1; overflow-wrap: anywhere; }
+.project-empty { color: var(--project-muted); font-size: 13px; padding: 26px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.directory-advanced { margin: 12px 24px; color: var(--project-muted); font-size: 12px; }
+.directory-advanced summary { cursor: pointer; }
+.directory-advanced form { display: flex; gap: 8px; margin: 10px 0; }
+.directory-advanced input, .project-name-field input { min-width: 0; flex: 1; border: 1px solid var(--project-control-border); border-radius: 7px; padding: 9px 10px; color: var(--project-text); background: var(--project-input); font-size: 13px; }
+.directory-advanced button { border: 1px solid var(--project-control-border); border-radius: 7px; background: var(--project-surface); color: var(--project-text); padding: 7px 12px; font-size: 12px; }
+.project-name-field { display: flex; flex-direction: column; gap: 8px; margin: 16px 24px; font-size: 12px; color: var(--project-muted); }
+.project-name-field small { color: #ffb4b4; }
+.directory-selected { margin: 12px 24px 18px; padding: 12px; background: var(--project-input); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--project-muted); }
+.directory-selected strong { color: var(--project-text); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.project-dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--project-border); }
+.project-primary, .project-secondary { border-radius: 8px; padding: 9px 15px; font-size: 12px; font-weight: 500; display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
+.project-picker .project-primary { border: 1px solid #a18bdc; color: #f7f4ff; background: #59458b; }
+.project-picker .project-primary:not(:disabled):hover { background: #69539f; }
+.project-secondary { border: 1px solid var(--project-control-border); background: var(--project-surface); color: var(--project-text); }
+.project-error { margin: 12px 24px; padding: 10px 12px; border-radius: 8px; background: #402727; color: #ffb4b4; font-size: 12px; overflow-wrap: anywhere; }
+.project-import { margin: 10px 24px 22px; border: 1px dashed var(--project-control-border); border-radius: 12px; padding: 26px; text-align: center; color: var(--project-muted); }
+.project-import h3 { color: var(--project-text); font-size: 15px; font-weight: 500; }
+.project-import p { font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.project-import [role="status"] { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.project-spinner { animation: project-spin 1s linear infinite; }
+@keyframes project-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .project-spinner { animation: none; } }
+@media (max-width: 600px) { .directory-list { height: 200px; } .project-dialog-head { padding: 18px; } .project-import { padding: 18px; } }

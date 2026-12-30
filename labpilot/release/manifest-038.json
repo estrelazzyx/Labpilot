@@ -1,0 +1,20 @@
+{
+  "product": "LabPilot",
+  "version": "0.38.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.37-rebuilt",
+    "artifact": "LabPilot-0.37-rebuilt-source.zip",
+    "sha256": "586b2dac621202ab3083f25104c71649f338f81d4718fc150a03be30e87b3aa6"
+  },
+  "archive": "LabPilot-0.38-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-claims.mjs",
+    "labpilot/apps/web/bridge/material-claims.test.mjs",
+    "labpilot/apps/web/bridge/material-comparison-ui.smoke.mjs",
+    "labpilot/apps/web/bridge/material-upgrade-ui.smoke.mjs",
+    "labpilot/release/manifest-038.json",
+    "labpilot/release/source_candidate.py",
+    "labpilot/release/install-and-rollback-038.md"
+  ]
+}

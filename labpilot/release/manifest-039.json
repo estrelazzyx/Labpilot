@@ -1,0 +1,20 @@
+{
+  "product": "LabPilot",
+  "version": "0.39.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.38-rebuilt",
+    "artifact": "LabPilot-0.38-rebuilt-source.zip",
+    "sha256": "c5605041dac25621afd42c7045fde7a3b16dcfe82725bab7cc4adfbea15e6a49"
+  },
+  "archive": "LabPilot-0.39-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/material-evidence-check.mjs",
+    "labpilot/apps/web/bridge/material-evidence-check.test.mjs",
+    "labpilot/apps/web/bridge/material-claims-ui.smoke.mjs",
+    "labpilot/apps/web/bridge/material-blind-trial.mjs",
+    "labpilot/apps/web/bridge/material-blind-trial.test.mjs",
+    "labpilot/release/manifest-039.json",
+    "labpilot/release/install-and-rollback-039.md"
+  ]
+}

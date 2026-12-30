@@ -1,0 +1,13 @@
+.terminal-panel { display: flex; flex-direction: column; min-width: 0; min-height: 280px; height: 100%; background: #151515; color: #dedede; }
+.terminal-toolbar { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 1px solid #333; font-size: 12px; }
+.terminal-toolbar strong { font-size: 13px; }
+.terminal-toolbar span { flex: 1; color: #999; }
+.terminal-toolbar button { border: 1px solid #444; border-radius: 5px; background: #282828; color: #eee; padding: 5px 8px; cursor: pointer; }
+.terminal-toolbar button:disabled { opacity: .45; cursor: default; }
+.terminal-location { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 12px 0; font-size: 11px; color: #aaa; }
+.terminal-location span, .terminal-location code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.terminal-notice, .terminal-error { margin: 8px 12px; font-size: 11px; line-height: 1.5; }
+.terminal-notice { color: #999; }
+.terminal-error { color: #f1a5a5; }
+.terminal-screen { flex: 1; min-height: 180px; min-width: 0; overflow: hidden; padding: 6px 12px 12px; }
+.terminal-screen .xterm { height: 100%; }

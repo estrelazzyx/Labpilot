@@ -1,0 +1,32 @@
+{
+  "name": "@labpilot/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "smoke:workspace": "node bridge/workspace-flow.smoke.mjs",
+    "test:knowledge": "node --test bridge/knowledge.test.mjs bridge/bot-service.test.mjs bridge/bot-platforms.test.mjs",
+    "bot": "node bridge/bot-server.mjs",
+    "bridge": "node bridge/server.mjs",
+    "bridge:dev": "node bridge/server.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "jsonc-parser": "3.3.1",
+    "lucide-react": "0.511.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "ws": "8.21.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "@vitejs/plugin-react": "4.4.1",
+    "typescript": "5.9.3",
+    "vite": "6.4.3"
+  }
+}

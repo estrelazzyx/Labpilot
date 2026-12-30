@@ -1,0 +1,21 @@
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# LabPilot runtime state, logs, caches, and generated artifacts
+.labpilot/
+state/
+logs/
+artifacts/
+*.log
+
+# Local Compose or database files accidentally created in this directory
+postgres-data/
+mlflow-artifacts/

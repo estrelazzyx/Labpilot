@@ -1,0 +1,15 @@
+{
+  "product": "LabPilot",
+  "version": "0.42.0-rebuilt",
+  "status": "source-candidate",
+  "baseline": {
+    "version": "0.41-rebuilt",
+    "artifact": "LabPilot-0.41-rebuilt-source.zip",
+    "sha256": "67b861d0a85477641795901a4c068e1fb2b3a43260b1d3e72bcd03879cdab897"
+  },
+  "archive": "LabPilot-0.42-rebuilt-source.zip",
+  "sourceAdditions": [
+    "labpilot/apps/web/bridge/workbench-theme-ui.smoke.mjs",
+    "labpilot/release/manifest-042.json"
+  ]
+}

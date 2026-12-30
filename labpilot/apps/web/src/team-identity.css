@@ -1,0 +1,124 @@
+.team-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.team-identity-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+.team-identity-avatar {
+  --avatar-size: 1.375rem;
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--avatar-size);
+  block-size: var(--avatar-size);
+  flex: 0 0 var(--avatar-size);
+  border-radius: 31%;
+  background: var(--avatar-bg, #343644);
+  color: var(--avatar-ink, #e5e7ef);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  font-size: 0.72rem;
+  line-height: 1;
+  font-weight: 700;
+}
+.team-identity-avatar[data-tone=teal] { --avatar-bg: #313958; --avatar-ink: #c6cdff; }
+.team-identity-avatar[data-tone=blue] { --avatar-bg: #213d5c; --avatar-ink: #b0d5ff; }
+.team-identity-avatar[data-tone=amber] { --avatar-bg: #493620; --avatar-ink: #ffd696; }
+.team-identity-avatar[data-tone=violet] { --avatar-bg: #403354; --avatar-ink: #dac1ff; }
+.team-identity-avatar[data-tone=rose] { --avatar-bg: #4b303b; --avatar-ink: #ffc0d4; }
+:root[data-theme=light] .team-identity-avatar { --avatar-bg: #e9edf2; --avatar-ink: #4e5b6a; }
+:root[data-theme=light] .team-identity-avatar[data-tone=teal] { --avatar-bg: #e8ecff; --avatar-ink: #3a4994; }
+:root[data-theme=light] .team-identity-avatar[data-tone=blue] { --avatar-bg: #e2edfb; --avatar-ink: #23568d; }
+:root[data-theme=light] .team-identity-avatar[data-tone=amber] { --avatar-bg: #f5e9d5; --avatar-ink: #74480d; }
+:root[data-theme=light] .team-identity-avatar[data-tone=violet] { --avatar-bg: #eee5f8; --avatar-ink: #65428a; }
+:root[data-theme=light] .team-identity-avatar[data-tone=rose] { --avatar-bg: #f6e3ea; --avatar-ink: #833d59; }
+
+.team-message > header > .team-identity-avatar { margin-inline-end: 0.125rem; }
+.team-message > header > .team-message-name {
+  max-inline-size: min(17rem, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.team-message > header > small { overflow-wrap: anywhere; }
+.team-message .team-quote-person { vertical-align: middle; margin-inline-end: 0.3rem; }
+.team-message .team-quote-person .team-identity-avatar { --avatar-size: 1rem; font-size: 0.56rem; }
+.team-message .team-quote-person .team-identity-name { font-size: inherit; }
+.team-members .team-identity + small { padding-inline-start: 1.8rem; }
+.team-mention button > .team-identity { vertical-align: middle; }
+.team-role-status > .team-identity .team-identity-avatar { --avatar-size: 1.5rem; }
+
+.team-private-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+.team-private-heading > .team-identity-avatar { --avatar-size: 2.25rem; font-size: 1.05rem; }
+.team-private-heading > div { min-inline-size: 0; }
+.team-private-heading h2 { font-weight: 700; }
+.team-private-heading small { display: block; margin-top: 0.15rem; }
+.team-workspace .team-return-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  color: var(--team-accent);
+  font-weight: 650;
+}
+
+[data-desktop] .team-workspace-native .team-transcript {
+  padding-inline: max(3.05rem, calc((100% - 760px) / 2));
+}
+[data-desktop] .team-workspace-native .team-message[data-person] {
+  position: relative;
+  max-inline-size: min(500px, 93%);
+}
+[data-desktop] .team-workspace-native .team-message[data-person] > header > .team-identity-avatar {
+  --avatar-size: 1.925rem;
+  position: absolute;
+  inset-block-start: 0.15rem;
+  inset-inline-end: calc(100% + 0.5rem);
+  margin: 0;
+  font-size: 0.9rem;
+}
+[data-desktop] .team-workspace-native .team-message[data-person=user] {
+  max-inline-size: min(420px, 88%);
+}
+[data-desktop] .team-workspace-native .team-message[data-person=user] > header {
+  justify-content: flex-end;
+}
+[data-desktop] .team-workspace-native .team-message[data-person=user] > header > .team-identity-avatar {
+  --avatar-size: 1.65rem;
+  inset-inline-end: auto;
+  inset-inline-start: calc(100% + 0.5rem);
+}
+[data-desktop] .team-workspace-native .team-message[data-person=system] {
+  margin-inline: auto;
+  padding: 0.4rem 0.65rem;
+  inline-size: fit-content;
+  border: 1px solid var(--wb-border);
+  border-radius: 0.5rem;
+  color: var(--team-muted);
+  background: var(--wb-raised);
+}
+[data-desktop] .team-workspace-native .team-message[data-person=system] > header > .team-identity-avatar {
+  --avatar-size: 1rem;
+  position: static;
+}
+
+@media (max-width: 700px) {
+  [data-desktop] .team-workspace-native .team-transcript { padding-inline: 2.7rem; }
+  [data-desktop] .team-workspace-native .team-message[data-person] > header > .team-identity-avatar { --avatar-size: 1.65rem; }
+  [data-desktop] .team-workspace-native .team-message[data-person=system] > header > .team-identity-avatar { --avatar-size: 1rem; }
+  [data-desktop] .team-workspace-native [data-private-chat=true] > .team-chat-heading { flex-wrap: wrap; }
+  [data-desktop] .team-workspace-native [data-private-chat=true] > .team-chat-heading > .team-title { flex: 1 0 100%; }
+  .team-private-heading small { display: block; }
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LabPilot · 手机助手</title>
+  <link rel="stylesheet" href="/companion.css">
+  <script src="/companion.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header><span class="logo" aria-hidden="true">L</span><div><span class="brand">LABPILOT</span><h1>手机助手</h1></div><span class="connection" id="connection">正在连接</span></header>
+    <section class="card" id="pairing" hidden>
+      <h2>配对你的电脑</h2>
+      <p>在电脑的团队群聊中打开「手机助手」，生成一次性配对码。</p>
+      <form id="pair-form">
+        <label for="code">电脑上的配对码</label>
+        <input id="code" type="password" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <button class="primary" type="submit">配对设备</button>
+      </form>
+    </section>
+    <section class="card task" id="task" hidden aria-label="已授权任务">
+      <span class="section-label">已授权模板</span>
+      <h2 id="title"></h2>
+      <p class="state" id="state"></p>
+      <p class="notice" id="sync-time"></p>
+      <p class="receipt" id="receipt" hidden></p>
+      <div id="actions" class="actions"></div>
+    </section>
+    <section id="chat" hidden aria-label="指令对话">
+      <ol id="messages" role="log" aria-live="polite" aria-label="本页回执"></ol>
+    </section>
+    <p class="notice" id="notice" role="status"></p>
+    <form id="ask" hidden>
+      <label for="command">给助手发指令</label>
+      <div class="command-line">
+        <input id="command" maxlength="32" placeholder="例如：查看状态" autocomplete="off">
+        <button class="primary" type="submit">发送</button>
+      </div>
+    </form>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-copy"></p>
+      <blockquote id="requirements"></blockquote>
+      <div class="actions"><button type="button" id="cancel">取消</button><button type="button" class="primary" id="go">确认</button></div>
+    </dialog>
+  </main>
+</body>
+</html>

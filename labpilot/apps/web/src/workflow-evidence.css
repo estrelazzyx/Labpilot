@@ -1,0 +1,10 @@
+.workflow-evidence { display: grid; gap: 6px; margin-block: 10px; min-width: 0; }
+.workflow-evidence h4 { margin: 2px 0; font-size: 13px; }
+.workflow-evidence article, .handoff-evidence-picker article { display: grid; justify-items: start; gap: 5px; min-width: 0; border-top: 1px solid var(--wb-border); padding-block: 7px; }
+.workflow-evidence strong, .handoff-evidence-picker label { font-size: 12px; overflow-wrap: anywhere; }
+.workflow-evidence pre, .handoff-evidence-picker pre { max-width: 100%; margin: 0; padding: 5px 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background: var(--wb-raised); }
+.handoff-evidence-picker > small { display: block; margin-block: 5px; }
+.handoff-evidence-search { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 6px; }
+.handoff-evidence-search input { flex: 1; min-width: 0; padding: 5px 7px; color: var(--wb-text); background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: 6px; }
+.handoff-evidence-picker article label { display: inline-flex; align-items: flex-start; gap: 6px; }
+.dialogue-handoff .handoff-kb-selected { color: var(--wb-accent); }

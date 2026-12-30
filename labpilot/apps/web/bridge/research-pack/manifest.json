@@ -1,0 +1,216 @@
+{
+  "id": "deep-learning-lab-v2",
+  "version": "1.0.0",
+  "title": "深度学习实验组 · 研究工作流",
+  "library": "深度学习实验资料 · v1",
+  "sources": [
+    {
+      "id": "torch-optimization",
+      "creator": "PyTorch contributors",
+      "revision": "5277794075fd393cf24f139ac978f96bc06b5aa3",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pytorch/tutorials/blob/5277794075fd393cf24f139ac978f96bc06b5aa3/beginner_source/basics/optimization_tutorial.py",
+      "licenseUrl": "https://github.com/pytorch/tutorials/blob/5277794075fd393cf24f139ac978f96bc06b5aa3/LICENSE"
+    },
+    {
+      "id": "torch-data",
+      "creator": "PyTorch contributors",
+      "revision": "5277794075fd393cf24f139ac978f96bc06b5aa3",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pytorch/tutorials/blob/5277794075fd393cf24f139ac978f96bc06b5aa3/beginner_source/basics/data_tutorial.py",
+      "licenseUrl": "https://github.com/pytorch/tutorials/blob/5277794075fd393cf24f139ac978f96bc06b5aa3/LICENSE"
+    },
+    {
+      "id": "d2l-generalization",
+      "creator": "Aston Zhang, Zachary C. Lipton, Mu Li, Alexander J. Smola and contributors",
+      "revision": "23d7a5aecceee57d1292c56e90cce307f183bb0a",
+      "license": "CC-BY-SA-4.0",
+      "url": "https://github.com/d2l-ai/d2l-en/blob/23d7a5aecceee57d1292c56e90cce307f183bb0a/chapter_linear-regression/generalization.md",
+      "licenseUrl": "https://github.com/d2l-ai/d2l-en/blob/23d7a5aecceee57d1292c56e90cce307f183bb0a/LICENSE"
+    },
+    {
+      "id": "hf-paper",
+      "creator": "Hugging Face and contributors",
+      "revision": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/skills/huggingface-papers/SKILL.md",
+      "licenseUrl": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/LICENSE"
+    },
+    {
+      "id": "hf-data",
+      "creator": "Hugging Face and contributors",
+      "revision": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/skills/huggingface-datasets/SKILL.md",
+      "licenseUrl": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/LICENSE"
+    },
+    {
+      "id": "hf-trackio",
+      "creator": "Hugging Face and contributors",
+      "revision": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/skills/huggingface-trackio/SKILL.md",
+      "licenseUrl": "https://github.com/huggingface/skills/blob/aafb3adfb80951cc90836cc6fd17bb345aa49eef/LICENSE"
+    }
+  ],
+  "documents": [
+    {
+      "file": "training-diagnostics.md",
+      "title": "训练循环与异常核对",
+      "sources": [
+        "torch-optimization",
+        "hf-trackio"
+      ]
+    },
+    {
+      "file": "split-leakage.md",
+      "title": "数据切分与泄漏检查",
+      "sources": [
+        "torch-data",
+        "d2l-generalization",
+        "hf-data"
+      ]
+    },
+    {
+      "file": "evaluation-reproduction.md",
+      "title": "公平评估与复现记录",
+      "sources": [
+        "d2l-generalization",
+        "torch-optimization",
+        "hf-trackio"
+      ]
+    },
+    {
+      "file": "paper-evidence.md",
+      "title": "论文证据登记",
+      "sources": [
+        "hf-paper"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "research-coordination",
+      "file": "research-coordination.md",
+      "title": "科研统筹",
+      "sources": [
+        "d2l-generalization"
+      ]
+    },
+    {
+      "id": "paper-evidence",
+      "file": "paper-evidence.md",
+      "title": "论文证据核对",
+      "sources": [
+        "hf-paper"
+      ]
+    },
+    {
+      "id": "training-diagnostics",
+      "file": "training-diagnostics.md",
+      "title": "训练日志诊断",
+      "sources": [
+        "torch-optimization",
+        "hf-trackio"
+      ]
+    },
+    {
+      "id": "split-leakage",
+      "file": "split-leakage.md",
+      "title": "数据切分与泄漏",
+      "sources": [
+        "torch-data",
+        "hf-data",
+        "d2l-generalization"
+      ]
+    },
+    {
+      "id": "evaluation-reproduction",
+      "file": "evaluation-reproduction.md",
+      "title": "评估与复现",
+      "sources": [
+        "d2l-generalization",
+        "hf-trackio"
+      ]
+    },
+    {
+      "id": "model-design",
+      "file": "model-design.md",
+      "title": "模型设计与最小消融",
+      "sources": []
+    },
+    {
+      "id": "independent-review",
+      "file": "independent-review.md",
+      "title": "独立审查与返工",
+      "sources": []
+    }
+  ],
+  "roles": [
+    {
+      "id": "main",
+      "name": "研究统筹",
+      "skills": [
+        "research-coordination"
+      ],
+      "duty": "整合已核对证据，记录分歧、缺口和下一步。"
+    },
+    {
+      "id": "papers",
+      "name": "论文证据",
+      "profile": "paper-analyst",
+      "skills": [
+        "paper-evidence"
+      ],
+      "duty": "核对论文版本、主张、表格与基线。"
+    },
+    {
+      "id": "diagnostics",
+      "name": "训练诊断",
+      "profile": "training-diagnostician",
+      "skills": [
+        "training-diagnostics"
+      ],
+      "duty": "从既有日志定位训练异常并列出待核查证据。"
+    },
+    {
+      "id": "splits",
+      "name": "数据审查",
+      "profile": "experiment-designer",
+      "skills": [
+        "split-leakage"
+      ],
+      "duty": "检查切分单位、重复样本与预处理泄漏。"
+    },
+    {
+      "id": "evaluation",
+      "name": "评估复现",
+      "profile": "results-analyst",
+      "skills": [
+        "evaluation-reproduction"
+      ],
+      "duty": "核对指标口径、比较预算、种子及复现记录。"
+    },
+    {
+      "id": "model-design",
+      "name": "模型设计",
+      "profile": "model-designer",
+      "skills": [
+        "model-design"
+      ],
+      "duty": "设计可比较的架构、目标函数、基线和最小消融。",
+      "workflowRole": true
+    },
+    {
+      "id": "independent-review",
+      "name": "独立审查",
+      "profile": "independent-reviewer",
+      "skills": [
+        "independent-review"
+      ],
+      "duty": "审查证据、交接和比较口径，可退回一项交付。",
+      "workflowRole": true
+    }
+  ],
+  "libraryKey": "deep-learning-lab-v1"
+}

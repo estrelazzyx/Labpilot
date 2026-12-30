@@ -1,0 +1,80 @@
+.first-model-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #c9bce7;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #252030;
+  background: #d9cdef;
+  font-size: 13px;
+  font-weight: 600;
+}
+.first-model-setup {
+  width: min(520px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid #484651;
+  border-radius: 14px;
+  background: #222228;
+  color: #f1eef7;
+  box-shadow: 0 20px 65px #0008;
+}
+.first-model-setup::backdrop { background: #101014b8; }
+.first-model-setup header,
+.first-model-setup footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.first-model-setup h2 { font-size: 20px; margin: 0; }
+.first-model-setup p { color: #b9b6c5; font-size: 13px; margin: 6px 0 0; }
+.first-model-setup fieldset {
+  border: 0;
+  padding: 0;
+  margin: 19px 0;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.first-model-setup label { margin-top: 6px; font-size: 12px; color: #e2deea; }
+.first-model-setup input,
+.first-model-setup select {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #53505f;
+  border-radius: 7px;
+  background: #19191e;
+  color: #f1eef7;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.first-model-setup small { min-width: 0; color: #aaa8b8; font-size: 11px; line-height: 1.45; }
+.first-model-setup [aria-invalid="true"] { border-color: #dc93a0; }
+.first-model-setup .first-model-field-error,
+.first-model-setup .first-model-result { color: #ffc0ca; }
+.first-model-setup .first-model-result { margin: -5px 0 13px; }
+.first-model-setup footer { flex-wrap: wrap; align-items: center; }
+.first-model-close,
+.first-model-links button { border: 0; padding: 5px 0; color: #d5c8eb; background: none; }
+.first-model-links { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+.first-model-setup .first-model-submit {
+  margin-left: auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 14px;
+  background: #d9cdef;
+  color: #252030;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.first-model-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.offline-example-trigger { border: 1px solid var(--wb-border); border-radius: 8px; background: var(--wb-panel);
+  color: var(--wb-text); font: inherit; padding: 9px 12px; cursor: pointer; }
+.offline-example-trigger:focus-visible { outline: 2px solid var(--wb-action); outline-offset: 2px; }
+.offline-research-example .handoff-body { overflow-wrap: anywhere; }
