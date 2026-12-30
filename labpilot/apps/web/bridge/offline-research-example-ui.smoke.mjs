@@ -18,6 +18,22 @@ await runTeamBrowser({
     assert.match(await content(".first-model-actions"), /添加第一个模型.*试用示例 · 无需配置/);
     const mark = await evaluate("window.__labpilotTestSockets.commands.length");
     await capture("01-空白设置入口");
+    await click(".first-model-trigger");
+    await until(() => exists(".first-model-setup[open] .first-model-submit:enabled"), "Model setup did not open");
+    await click(".first-model-submit");
+    await until(() => exists("#first-model-address-error"), "Empty setup did not explain its errors");
+    assert.ok(await evaluate(`(() => {
+      const dialog = document.querySelector(".first-model-setup");
+      const field = dialog.querySelector("#first-model-address");
+      const label = document.getElementById(field.getAttribute("aria-describedby"));
+      const hint = dialog.querySelector("#first-model-key-hint");
+      const error = getComputedStyle(label).color;
+      return document.activeElement === field && field.getAttribute("aria-invalid") === "true" &&
+        error !== getComputedStyle(hint).color && getComputedStyle(field).borderTopColor === error;
+    })()`), "The invalid field and its explanation should share the theme error color");
+    await capture("01b-空白模型校验");
+    await click(".first-model-close");
+    await until(() => exists(".first-model-trigger:focus"), "Closing validation did not restore focus");
     await cdp("Network.setBlockedURLs", { urls: ["http://*", "https://*", "ws://*", "wss://*"] });
     await cdp("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await evaluate("window.__labpilotTestSockets.disconnect()");

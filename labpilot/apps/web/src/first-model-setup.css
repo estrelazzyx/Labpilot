@@ -85,9 +85,12 @@
   font-size: 13px;
 }
 .first-model-setup small { min-width: 0; color: var(--wb-muted); font-size: 12px; line-height: 1.45; }
-:root[data-theme] .first-model-setup input[aria-invalid="true"] { border-color: var(--wb-error); }
-:root[data-theme] .first-model-setup .first-model-field-error,
-:root[data-theme] .first-model-setup .first-model-result { color: var(--wb-error); }
+:root[data-theme] .first-model-setup[open] input[aria-invalid="true"] {
+  border-color: var(--wb-error);
+  outline-color: var(--wb-error);
+}
+:root[data-theme] .first-model-setup[open] .first-model-field-error,
+:root[data-theme] .first-model-setup[open] .first-model-result { color: var(--wb-error); }
 .first-model-setup .first-model-result { margin: -5px 0 13px; }
 .first-model-setup footer { flex-wrap: wrap; align-items: center; padding-top: 15px; border-top: 1px solid var(--wb-border); }
 @media (max-height: 570px) {
