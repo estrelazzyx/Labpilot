@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 import { companionTestProxy } from "./companion-tls.fixture.mjs";
 import { KnowledgeStore } from "./knowledge.mjs";
-export async function runTeamBrowser({ fixtureName, captures, onModel, exercise, appearance = "light", appDist, observeSockets = false, allowOrdinaryTools = false, secondProject = false, alternateMockRoutes = false, companion = false, companionStandardPorts = false, companionTls = false, baselineWeb, emptyModels = false, singleTransport, onMockRequest }) {
+export async function runTeamBrowser({ fixtureName, captures, onModel, exercise, appearance = "light", appDist, observeSockets = false, allowOrdinaryTools = false, secondProject = false, alternateMockRoutes = false, companion = false, companionStandardPorts = false, companionTls = false, baselineWeb, emptyModels = false, singleTransport, onMockRequest, prepareStorage }) {
   const web = fileURLToPath(new URL("../", import.meta.url));
   const fixture = await mkdtemp(join(tmpdir(), "labpilot-" + fixtureName + "-"));
   const project = join(fixture, "project");
@@ -91,6 +91,7 @@ export async function runTeamBrowser({ fixtureName, captures, onModel, exercise,
 
   try {
     await Promise.all([mkdir(project), mkdir(pi), mkdir(storage), ...(secondProject ? [mkdir(otherProject)] : [])]);
+    await prepareStorage?.({ storage, project });
     model.listen(0, "127.0.0.1");
     await once(model, "listening");
     const provider = name => ({
