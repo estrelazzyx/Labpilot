@@ -142,7 +142,34 @@
 }
 [data-desktop] .team-workspace-native .team-composer-toolbar :is(.team-more-trigger, .primary) { display: inline-flex; align-items: center; gap: 5px; }
 [data-desktop] .team-workspace-native .team-compose .team-turn-status button { background: transparent; border-color: transparent; color: var(--wb-accent); }
-[data-desktop] .team-workspace-native .team-compose > .team-case { width: auto; margin-inline: 0 auto; }
+[data-desktop] .team-workspace-native .team-research-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+:root[data-theme] [data-desktop] .team-workspace-native .team-research-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--workbench-control-height);
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--workbench-control-radius);
+  color: var(--wb-muted);
+  background: transparent;
+  font-size: 12px;
+}
+:root[data-theme] [data-desktop] .team-workspace-native .team-research-actions .team-material-start {
+  background: var(--wb-selected);
+  color: var(--wb-accent);
+  font-weight: 600;
+}
+:root[data-theme] [data-desktop] .team-workspace-native .team-research-actions button:enabled:hover {
+  color: var(--wb-text);
+  background: var(--wb-raised);
+  border-color: var(--wb-border);
+}
 
 [data-desktop] .run-progress-toolbar { display: flex; justify-content: space-between; gap: 5px; margin-bottom: 11px; }
 [data-desktop] .desktop-runs :is(.run-open-origin, .run-progress-back, .run-panel-close) {
