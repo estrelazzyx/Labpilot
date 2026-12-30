@@ -88,6 +88,39 @@ cp -R "$web/node_modules/"{ws,jsonc-parser} "$resources/node_modules/"
 find "$resources/node_modules" -type l -print0 | while IFS= read -r -d "" link; do
   if [[ ! -e "$link" ]]; then rm "$link"; fi
 done
+
+# Use the staged extension's discovery list and verify prompts with the bundled runtime.
+(
+  cd "$resources/labpilot/apps/pi-extension"
+  "$resources/node/bin/node" --input-type=module - "$repo/labpilot/apps/pi-extension" <<'BUNDLE_SKILLS'
+import assert from "node:assert/strict";
+import { copyFile, mkdir } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+import { loadSkills } from "@earendil-works/pi-coding-agent";
+import labPilotExtension from "./index.ts";
+import { subagentRoles } from "./subagent-roles.ts";
+import { createSubagentPrompt } from "./subagents.ts";
+
+let discover;
+labPilotExtension({
+  on(event, handler) { if (event === "resources_discover") discover = handler; },
+  registerTool() {},
+});
+const { skillPaths } = await discover();
+const cwd = process.cwd();
+for (const target of skillPaths) {
+  const path = relative(cwd, target);
+  assert.match(path, /^skills\/labpilot(?:-[a-z-]+)?\/SKILL\.md$/);
+  await mkdir(dirname(target), { recursive: true });
+  await copyFile(join(process.argv[2], path), target);
+}
+const { skills, diagnostics } = loadSkills({ cwd, agentDir: cwd, skillPaths, includeDefaults: false });
+assert.deepEqual(diagnostics, []);
+assert.equal(skills.length, skillPaths.length);
+for (const role of subagentRoles) await createSubagentPrompt(role, cwd);
+BUNDLE_SKILLS
+)
+
 tar -xzf "$LABPILOT_PYTHON_ARCHIVE" -C "$resources"
 python="$resources/python/bin/python3"
 "$python" -I -m pip --isolated install --no-index --no-compile --only-binary=:all: \
