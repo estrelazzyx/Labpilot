@@ -304,6 +304,11 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
     assert.equal(response.success, success, response.error);
     return response.data;
   };
+  const oneMessageForTurn = (history, turn, kind) => {
+    const matches = history.messages.filter(message => message.turn === turn && message.kind === kind);
+    assert.equal(matches.length, 1, `Expected one ${kind} for turn ${turn}`);
+    return matches[0];
+  };
   try {
     await once(ws, "open", { signal });
     const unauthenticated = new WebSocket(url, { origin: bridgeOrigin });
@@ -349,12 +354,18 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
     const beta = await request("team_save", { scope: second, teamId: null, config: draft("Beta 复核团队", evidence, review) });
     const betaChat = await request("team_new_chat", { scope: second, teamId: beta.id, role: "main" });
     const betaScope = { scope: second, teamId: beta.id, chatId: betaChat.id };
-    await request("team_prompt", { ...betaScope, text: "如何测试 CSV 的重复列名？" });
+    const betaPrompt = await request("team_prompt", { ...betaScope, text: "如何测试 CSV 的重复列名？" });
+    let betaAnswer;
     for (let i = 0; i < 100; i++) {
       const history = await request("team_history", betaScope);
-      if (!history.active) { assert.match(history.messages.at(-1).model, /demo-evidence$/); break; }
+      if (!history.active) {
+        betaAnswer = oneMessageForTurn(history, betaPrompt.turn, "answer");
+        break;
+      }
       await delay(100, undefined, { signal });
     }
+    assert.ok(betaAnswer, "The desktop Beta prompt did not finish.");
+    assert.match(betaAnswer.model, /demo-evidence$/);
     const beforeAlpha = new Set(messages);
     await request("desktop_open", { view: { kind: "project", project: scope } });
     await wait(message => !beforeAlpha.has(message) && message.kind === "ready" && message.payload.project === scope);
@@ -366,12 +377,15 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
     } });
     const chat = await request("team_new_chat", { scope, teamId: team.id, role: "main" });
     const key = { scope, teamId: team.id, chatId: chat.id };
-    await request("team_discuss", { ...key, text: "如何测试 CSV 的重复列名？" });
+    const discussion = await request("team_discuss", { ...key, text: "如何测试 CSV 的重复列名？" });
     for (let i = 0; i < 100; i++) {
       const history = await request("team_history", key);
       if (!history.active) {
-        const answer = history.messages.at(-1);
-        assert.equal(answer.kind, "answer");
+        const answer = oneMessageForTurn(history, discussion.turn, "answer");
+        const { report } = oneMessageForTurn(history, discussion.turn, "report");
+        assert.equal(report.kind, "discussion");
+        assert.equal(report.status, "completed");
+        assert.ok(report.refs.some(ref => ref.id === answer.id));
         assert.match(answer.text, /\[1\]/);
         assert.equal(answer.sources[0].name, "csv-checklist.txt");
         assert.deepEqual(calls, ["demo-review", "demo-evidence", "demo-review", "demo-review"]);
@@ -382,7 +396,7 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
         await request("desktop_open", { view: { kind: "team", project: scope, teamId: team.id, chatId: betaChat.id } }, false);
         await request("desktop_visit", { view: { kind: "team", project: scope, teamId: team.id, chatId: chat.id } });
         const result = { authenticated: true, unauthenticatedDenied: true, externalOriginDenied: true, modelCalls: calls.length,
-          teamReplies: history.messages.filter(item => ["discussion", "answer"].includes(item.kind)).length,
+          teamReplies: history.messages.filter(item => item.turn === discussion.turn && ["discussion", "answer"].includes(item.kind)).length,
           source: answer.sources[0].name, crossProjectAccessDenied: true };
         await request("team_prompt", { ...key, text: "重复列名后台任务标记" });
         await request("team_chat_label", { ...key, operation: "archive", value: true }, false);
