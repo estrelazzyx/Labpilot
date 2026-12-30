@@ -177,23 +177,24 @@ type StopRunParams = Static<typeof StopRunSchema>;
 type PatchActionParams = Static<typeof PatchIdSchema>;
 
 function apiUrl(): string {
-	const configured = process.env.LABPILOT_API_URL;
-	if (configured === undefined) return DEFAULT_API_URL;
-	if (configured.trim() === "") {
-		throw normalizedError("LABPILOT_API_URL_INVALID", "The LabPilot API URL configuration is invalid.", {}, "Use the local LabPilot API URL.");
-	}
+	const desktop = process.env.LABPILOT_DESKTOP === "1";
+	const configured = process.env.LABPILOT_API_URL ?? (desktop ? "" : DEFAULT_API_URL);
+	const suggestion = desktop ? "Restart LabPilot to reconnect to its local API." : `Use ${DEFAULT_API_URL}.`;
 	let parsed: URL;
 	try {
 		parsed = new URL(configured);
 	} catch {
-		throw normalizedError("LABPILOT_API_URL_INVALID", "The LabPilot API URL configuration is invalid.", {}, "Use the local LabPilot API URL.");
+		throw normalizedError("LABPILOT_API_URL_INVALID", "The LabPilot API URL configuration is invalid.", {}, suggestion);
 	}
+	// The desktop supervisor binds FastAPI to an OS-assigned port on IPv4 loopback.
+	const validEndpoint = desktop
+		? parsed.hostname === "127.0.0.1" && Number(parsed.port) > 0
+		: (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") && parsed.port === "8080";
 	const pathname = parsed.pathname;
 	const validPath = pathname === "/api/v1" || pathname === "/api/v1/";
 	if (
 		parsed.protocol !== "http:" ||
-		(parsed.hostname !== "127.0.0.1" && parsed.hostname !== "localhost") ||
-		parsed.port !== "8080" ||
+		!validEndpoint ||
 		!validPath ||
 		parsed.username !== "" ||
 		parsed.password !== "" ||
@@ -201,7 +202,7 @@ function apiUrl(): string {
 		parsed.hash !== "" ||
 		configured !== configured.trim()
 	) {
-		throw normalizedError("LABPILOT_API_URL_INVALID", "The LabPilot API URL configuration is invalid.", {}, "Use http://127.0.0.1:8080/api/v1.");
+		throw normalizedError("LABPILOT_API_URL_INVALID", "The LabPilot API URL configuration is invalid.", {}, suggestion);
 	}
 	return `${parsed.origin}/api/v1`;
 }
