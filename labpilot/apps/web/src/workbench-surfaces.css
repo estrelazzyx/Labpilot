@@ -48,7 +48,15 @@
 [data-desktop] .desktop-dialogue-surface .composer textarea,
 [data-desktop] .team-workspace-native .team-draft textarea { font-size: 14px; line-height: 1.55; }
 [data-desktop] .desktop-dialogue-surface .assistant-message,
-[data-desktop] .team-workspace-native .team-message > p { font-size: 14px; line-height: 1.68; }
+[data-desktop] .team-workspace-native .team-message > p { font-size: var(--message-font, 14px); line-height: 1.68; }
+:root[data-density=compact] [data-desktop] .app-sidebar :is(.desktop-spaces button, .sidebar-bottom .side-link, .new-chat) {
+  min-height: 30px;
+  padding-block: 5px;
+}
+:root[data-density=compact] [data-desktop] .app-sidebar .desktop-thread {
+  min-height: 28px;
+  padding-block: 4px;
+}
 
 [data-desktop] .team-workspace-native .team-chat-heading {
   gap: 4px;

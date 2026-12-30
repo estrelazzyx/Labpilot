@@ -109,6 +109,16 @@ await runTeamBrowser({
       await until(() => applied("system", "dark"), "Following the system did not resume");
       assert.deepEqual(await evaluate("window.__savedModes"), ["dark", "light", "system"]);
       await capture("05-appearance-settings");
+      const sizes = () => evaluate(`[".user-bubble", ".assistant-message"].map(s => getComputedStyle(document.querySelector(s)).fontSize)`);
+      const font = '.settings-dialog [aria-label="消息字号"]';
+      await click(font);
+      await evaluate('document.querySelector(\'.settings-dialog [aria-label="消息字号"]\').select()');
+      await cdp("Input.insertText", { text: "19" });
+      await until(() => evaluate('localStorage.getItem("labpilot.messageFont") === "19"'), "Font selection was not saved");
+      assert.deepEqual(await sizes(), ["19px", "19px"], "Both sides of the chat must respect the reading preference");
+      await evaluate('Array.from(document.querySelectorAll(".segmented button")).find(button => button.textContent.trim() === "紧凑").click()');
+      await until(() => evaluate('document.documentElement.dataset.density === "compact"'), "Compact density not applied");
+      await capture("06-reading-preferences");
       assert.equal(await evaluate('document.querySelector(".composer textarea").value'), draft);
       for (const [saved, expected] of [["green", "indigo"], ["violet", "violet"]]) {
         const previousLoad = await evaluate("performance.timeOrigin");
@@ -116,6 +126,9 @@ await runTeamBrowser({
         await cdp("Page.reload");
         await until(() => evaluate("performance.timeOrigin !== " + previousLoad +
           " && document.documentElement?.dataset.accent === " + JSON.stringify(expected)), saved + " preference did not load correctly");
+        await until(() => has(".assistant-message"), "Conversation did not restore");
+        assert.deepEqual(await sizes(), ["19px", "19px"], "Text size must restore before opening settings");
+        assert.equal(await evaluate("document.documentElement.dataset.density"), "compact");
       }
     }
     assert.equal(calls, 1);

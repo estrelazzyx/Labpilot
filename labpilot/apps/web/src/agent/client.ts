@@ -1,11 +1,11 @@
 import type { BridgeMessage, ClientCommand, ExtensionUIResponse, ModelInfo, RpcEvent, RpcMessage, RpcResponse, RpcState, ThinkingLevel } from "./types";
 
 import { decodeKnowledgeQuestion, type KnowledgeSource } from "./knowledge-wire";
-import type { AppearanceMode } from "./appearance";
+import type { AppearanceMode, ReadingPreferences } from "./appearance";
 
 declare global {
   interface Window {
-    labpilotDesktop?: { token: string; appearance?: AppearanceMode };
+    labpilotDesktop?: { token: string; appearance?: AppearanceMode; reading?: ReadingPreferences };
   }
 }
 

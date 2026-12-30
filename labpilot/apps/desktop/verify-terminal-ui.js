@@ -53,6 +53,18 @@ const setTheme = async (label, mode) => {
   button(label, appearance()).click();
   await until(() => document.documentElement.dataset.appearance === mode && button(label, appearance())?.getAttribute("aria-pressed") === "true",
     "Appearance did not save: " + label);
+  if (mode === "dark") {
+    const settings = document.querySelector(".settings-dialog[open]");
+    named("蓝色强调色").click();
+    await until(() => document.documentElement.dataset.accent === "blue", "Blue accent did not apply");
+    button("紧凑", settings).click();
+    await until(() => document.documentElement.dataset.density === "compact", "Compact density did not apply");
+    const field = settings.querySelector('input[aria-label="消息字号"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "19");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await until(() => document.documentElement.style.getPropertyValue("--message-font") === "19px",
+      "Reading size did not apply");
+  }
   button("返回工作区", document.querySelector(".settings-dialog[open]")).click();
   await until(() => !document.querySelector(".settings-dialog[open]"), "Appearance did not close");
 };
@@ -130,8 +142,13 @@ if (stage === "restored") {
   if (document.documentElement.dataset.appearance !== "light" || document.documentElement.dataset.theme !== "light") {
     throw new Error("The explicit light appearance did not survive process restart");
   }
+  const root = document.documentElement;
+  if (root.dataset.accent !== "blue" || root.dataset.density !== "compact" ||
+      root.style.getPropertyValue("--message-font") !== "19px") {
+    throw new Error("Reading preferences did not survive the native app restart");
+  }
   if (panel()) throw new Error("The old terminal was opened on restart");
-  return { persistedLight: true, shellNotRestored: true };
+  return { persistedLight: true, persistedReading: true, shellNotRestored: true };
 }
 if (stage === "team-empty") {
   named("关闭终端面板").click();
