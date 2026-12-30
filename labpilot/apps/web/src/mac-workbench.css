@@ -243,7 +243,7 @@
   [data-desktop] .chat-shell:not([data-team-header]) .workbench-location { display: flex; }
   [data-desktop] .desktop-dialogue-surface .composer-bottom { padding-inline: 7px; }
 }
-@container research-intro (max-width: 575px) {
+@container research-intro (max-width: 570px) {
   [data-desktop] .research-landscape { display: none; }
   [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat p { max-width: 100%; }
 }
