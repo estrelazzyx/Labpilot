@@ -173,6 +173,19 @@ export function SettingsWorkspace({
   const draft = draftOverride ?? (selectedRef ? providerDraft(selectedRef) : emptyProvider());
   const skills = commands.filter(command => command.source === "skill");
 
+  // A theme-only visit needs no history scan. Load the other pages once, even
+  // when the dialog was opened from the toolbar's Appearance shortcut.
+  const requested = useRef(false);
+  useEffect(() => {
+    if (!connected) {
+      requested.current = false;
+      return;
+    }
+    if (requested.current || section === "appearance") return;
+    requested.current = true;
+    onRefreshSettings();
+  }, [connected, section, onRefreshSettings]);
+
   const selectProvider = (id: string | "new") => {
     setSelectedProvider(id);
     setDraftOverride(null);
