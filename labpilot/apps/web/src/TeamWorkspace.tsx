@@ -2,7 +2,7 @@ import { MaterialResearch } from "./MaterialResearch";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Activity, ArrowLeft, ArrowUp, BookOpen, ChevronDown, Ellipsis, PanelRight, Plus, Search, SlidersHorizontal, StickyNote } from "lucide-react";
+import { Activity, ArrowLeft, ArrowUp, BookOpen, ChevronDown, Ellipsis, PanelRight, Plus, Search, SlidersHorizontal, StickyNote, X } from "lucide-react";
 import { TeamAvatar, TeamIdentity, messageIdentity } from "./TeamIdentity";
 import { DEFAULT_APP_KEYBINDINGS } from "./DesktopNavigation";
 import { teamFindMatches } from "./team-find";
@@ -526,6 +526,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   const [sourceMessage, setSourceMessage] = useState<string>();
   const [patchMessage, setPatchMessage] = useState<string>();
   const detailTrigger = useRef<HTMLButtonElement>(null);
+  const detailNav = useRef<HTMLElement>(null);
   const [quote, setQuote] = useState<TeamMessage>();
   const [handoff, setHandoff] = useState<TeamHandoff>();
   const [loadingHandoff, setLoadingHandoff] = useState(false);
@@ -861,6 +862,11 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
     await load();
     void refreshChats().catch(() => {});
   };
+  useLayoutEffect(() => {
+    if (desktop && inspect) {
+      detailNav.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
+  }, [desktop, inspect, tab]);
   const openTasks = () => { setTab("tasks"); setInspect(true); };
   const closeDetails = (restoreFocus = false) => {
     setInspect(false);
@@ -1338,7 +1344,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
     {handoff && <HandoffDialog preview={handoff} onClose={() => setHandoff(undefined)} onConfirm={confirmHandoff} />}
     {inspect && <aside id="desktop-team-inspector" className="desktop-team-inspector" aria-label="会话详情"
       onKeyDown={event => { if (event.key === "Escape" && !event.nativeEvent.isComposing) { event.stopPropagation(); closeDetails(true); } }}>
-      <nav className="team-inspector-nav" aria-label="详情视图">
+      <nav ref={detailNav} className="team-inspector-nav" aria-label="详情视图">
         {!desktop && <button type="button" aria-pressed={tab === "members"} onClick={() => setTab("members")}>动态</button>}
         <button type="button" aria-pressed={tab === "tasks"} onClick={() => { setPreviousWorkflow(undefined); setTab("tasks"); }}>{desktop ? "任务" : "任务与交接"}</button>
         {desktop && <button type="button" aria-pressed={tab === "members"} onClick={() => setTab("members")}>成员</button>}
@@ -1346,7 +1352,9 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
         {privateChat && <button type="button" aria-pressed={tab === "memory"} onClick={() => setTab("memory")}>记忆</button>}
         <button type="button" aria-pressed={tab === "sources"} onClick={() => { setSourceMessage(undefined); setTab("sources"); }}>引用</button>
         {desktop && <button type="button" aria-pressed={tab === "approvals"} onClick={() => setTab("approvals")}>审批{pendingApprovals ? " " + pendingApprovals : ""}</button>}
-        <button type="button" className="team-close-inspector" aria-label="关闭详情" onClick={() => closeDetails(true)}>×</button>
+        <button type="button" className="team-close-inspector" aria-label="关闭详情" onClick={() => closeDetails(true)}>
+          {desktop ? <X size={16} aria-hidden="true" /> : "×"}
+        </button>
       </nav>
       <div className="team-inspector-body">
       {tab === "tasks" && <>{desktop && active && !showingPreviousWorkflow && displayedWorkflow?.turn !== latestTurn
