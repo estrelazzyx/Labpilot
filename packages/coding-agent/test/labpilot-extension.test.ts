@@ -138,6 +138,7 @@ afterEach(() => {
 
 describe("LabPilot Pi extension", () => {
 	beforeEach(() => {
+		vi.stubEnv("LABPILOT_DESKTOP", undefined);
 		vi.stubEnv("LABPILOT_API_URL", API_URL);
 		vi.stubEnv("LABPILOT_API_TOKEN", API_TOKEN);
 	});
@@ -255,6 +256,53 @@ describe("LabPilot Pi extension", () => {
 			{ operation: "scan_project", status: "requesting" },
 			{ operation: "scan_project", status: "completed" },
 		]);
+	});
+
+	it("uses the desktop API port supplied by the supervisor", async () => {
+		vi.stubEnv("LABPILOT_DESKTOP", "1");
+		const desktopUrl = "http://127.0.0.1:52137/api/v1";
+		vi.stubEnv("LABPILOT_API_URL", desktopUrl);
+		const calls = installFetch([{ body: { id: "run-1" } }]);
+		const { harness } = await createTestHarness();
+		activeHarness = harness;
+
+		await tool(harness, "get_run_status").execute("status", { run_id: "run-1" });
+
+		expect(calls).toHaveLength(1);
+		expect(calls[0]).toMatchObject({ url: `${desktopUrl}/runs/run-1`, redirect: "error" });
+		expect(calls[0]?.headers.get("Authorization")).toBe(`Bearer ${API_TOKEN}`);
+	});
+
+	it("rejects missing or invalid desktop endpoints before sending requests", async () => {
+		vi.stubEnv("LABPILOT_DESKTOP", "1");
+		const calls = installFetch([]);
+		const { harness } = await createTestHarness();
+		activeHarness = harness;
+		for (const url of [
+			undefined,
+			"http://127.0.0.1/api/v1",
+			"http://127.0.0.1:0/api/v1",
+			"http://localhost:52137/api/v1",
+			"http://example.com:52137/api/v1",
+			"http://127.0.0.1:52137/other",
+			"http://127.0.0.1:52137/api/v1?extra=1",
+		]) {
+			vi.stubEnv("LABPILOT_API_URL", url);
+			await expect(tool(harness, "inspect_gpu").execute("gpu", {})).rejects.toThrow("LABPILOT_API_URL_INVALID");
+		}
+		expect(calls).toHaveLength(0);
+	});
+
+	it("keeps the standalone API on port 8080", async () => {
+		vi.stubEnv("LABPILOT_API_URL", undefined);
+		const calls = installFetch([{ body: {} }]);
+		const { harness } = await createTestHarness();
+		activeHarness = harness;
+		await tool(harness, "inspect_gpu").execute("gpu", {});
+		expect(calls[0]?.url).toBe(`${API_URL}/environment/gpu`);
+		vi.stubEnv("LABPILOT_API_URL", "http://127.0.0.1:52137/api/v1");
+		await expect(tool(harness, "inspect_gpu").execute("gpu", {})).rejects.toThrow("LABPILOT_API_URL_INVALID");
+		expect(calls).toHaveLength(1);
 	});
 
 	it("throws normalized backend HTTP errors without retrying", async () => {
