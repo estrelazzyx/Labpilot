@@ -9,7 +9,7 @@ import { TeamAvatar } from "./TeamIdentity";
 import "./run-progress.css";
 
 const updatedAt = new Intl.DateTimeFormat("zh-CN", {
-  month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
 const filters: Record<RunFilter, string> = { running: "正在运行", attention: "需处理", finished: "已结束" };
 
@@ -89,8 +89,8 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
               const updated = new Date(run.updated);
               return <li key={run.turn} data-status={run.status} data-filter={filter}>
                 <button type="button" aria-current={selected?.turn === run.turn ? "true" : undefined}
-                disabled={!connected || (!localPreview && (busy || (run.view.project !== project && ordinaryBusy)))}
-                onClick={() => localPreview ? setSelected(run) : onOpen(run.view, run.kind === "workflow" ? run.turn : undefined)}>
+                  disabled={!connected || (!localPreview && (busy || (run.view.project !== project && ordinaryBusy)))}
+                  onClick={() => localPreview ? setSelected(run) : onOpen(run.view, run.kind === "workflow" ? run.turn : undefined)}>
                   <span className="run-index-state">
                     <Icon size={15} aria-hidden="true" />
                     <strong>{label}{run.progress.total ? " · " + run.progress.done + "/" + run.progress.total : ""}</strong>
