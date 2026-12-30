@@ -152,8 +152,7 @@
 :root[data-theme] [data-desktop] .desktop-dialogue-surface .composer:has(textarea:focus),
 :root[data-theme] [data-desktop] .team-workspace-native .team-composer-frame:has(textarea:focus) {
   border-color: color-mix(in srgb, var(--wb-accent) 60%, var(--wb-border));
-  outline: 3px solid color-mix(in srgb, var(--wb-accent) 9%, transparent);
-  outline-offset: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-accent) 9%, transparent), 0 4px 16px -6px var(--paper-shadow);
 }
 [data-desktop] .desktop-dialogue-surface .composer textarea {
   padding: 16px 17px 8px;

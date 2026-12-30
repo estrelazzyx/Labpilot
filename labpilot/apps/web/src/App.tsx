@@ -1070,13 +1070,13 @@ export default function App() {
           {launchTask && <ResearchLandscape />}
           {launchTask && <div className="launcher-project" title={project}><Folder size={15} aria-hidden="true" /><span>{activeProjectName || "未选择项目"}</span></div>}
           <h1>{launchTask ? needsFirstModel ? "从一个问题开始" : "今天想研究什么？" : desktop && library ? "向知识库提问" : "从一个想法开始"}</h1>
-          {needsFirstModel ? <><p>{hasSavedProvider ? "已有配置，但当前没有可用模型。" : "连接模型开始对话，或离线体验如何核对资料。"}</p>
+          {needsFirstModel ? <><p>{hasSavedProvider ? "已有配置，但当前没有可用模型。" : "添加模型开始对话，也可离线试用。"}</p>
             <div className="first-model-actions"><button ref={firstModelTrigger} className="first-model-trigger" type="button" disabled={!connected || modelSettings === null}
               onClick={event => hasSavedProvider ? openSettings(event) : setShowFirstModel(true)}>
               {hasSavedProvider ? <><Settings2 size={16} /> 检查模型设置</> : <><Plus size={16} /> 添加第一个模型</>}
             </button>{modelSettings !== null && !hasSavedProvider && <button ref={offlineExampleTrigger} className="offline-example-trigger"
               type="button" onClick={() => setShowOfflineExample(true)}>试用示例 · 无需配置</button>}</div></> :
-            <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或从项目资料中查找证据。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
+            <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或用项目资料核对结论。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
         </div> : <div className="message-list">{messages.map(message => <MessageView key={message.id} message={message} compact={desktop} onInspect={() => openInspector("context")}
           workflowReceipt={message.dialogueHandoffRef ? workflowReceipts.get(message.dialogueHandoffRef) : undefined}
           onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
