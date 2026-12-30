@@ -101,6 +101,26 @@ await runTeamBrowser({
       await until(async () => !await has(".desktop-runs"), "Run Center did not close");
       assert.equal(await evaluate('document.querySelector(".composer textarea").value'), "下一步：核对第二份合成来源");
       await until(() => has('.dialogue-fold[aria-expanded="false"]'), "Run Center did not preserve reply folding");
+      await key("k", "KeyK", 75, 2);
+      await until(() => has(".desktop-palette[open] input:focus"), "Command search did not reopen");
+      await capture("06-commands");
+      await cdp("Input.insertText", { text: "unmatched-query-4825" });
+      await until(() => has(".palette-empty"), "Empty search did not appear");
+      assert.equal(await evaluate('document.querySelector(".desktop-palette [role=status]").textContent'), "0 项结果");
+      await click(".palette-clear");
+      await until(async () => await has(".desktop-palette input:focus") && await has("#desktop-result-0"), "Clearing did not restore results");
+      assert.equal(await evaluate('document.querySelector(".desktop-palette input").value'), "");
+      await click(".palette-scope button:last-child");
+      await until(() => has('.desktop-palette input[aria-label="输入要切换的项目名称"]:focus'), "Project scope was not announced");
+      await click(".palette-scope button:first-child");
+      await until(() => has('#desktop-result-0[aria-selected="true"]'), "The first result was not selected");
+      assert.ok(await evaluate(`(() => {
+        const dialog = document.querySelector(".desktop-palette");
+        return dialog.scrollWidth <= dialog.clientWidth + 1 &&
+          dialog.querySelector("footer").getBoundingClientRect().bottom <= innerHeight;
+      })()`), "Palette controls overflow a compact window");
+      await key("Escape", "Escape", 27);
+      await until(async () => !await has(".desktop-palette[open]"), "Command search did not close");
     }
     assert.equal(calls, 1);
     console.log(JSON.stringify({ wide, narrow, compact, projectPopoverRight, calls, keyboardAndDraftChecks: !baseline }));

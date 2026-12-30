@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, Folder, MessageSquare, Plus, Search, Settings2, UserRound, Users } from "lucide-react";
+import { Activity, Folder, FolderOpen, Inbox, MessageSquare, PackageCheck, Plus, Search, SearchX, Settings2, UserRound, Users, X } from "lucide-react";
+import "./command-palette.css";
 import type { DesktopEntry, DesktopGroup, DesktopView } from "./agent/desktop-wire";
 
 export const DEFAULT_APP_KEYBINDINGS = { commandPalette: { key: "k", label: /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K" }, findConversation: { key: "f", label: "⌘F" } };
@@ -11,6 +12,10 @@ type Item = { id: string; title: string; detail: string; category: Exclude<Categ
 const categories: ReadonlyArray<[Category, string]> = [
   ["all", "当前项目"], ["conversation", "对话"], ["team", "团队"], ["command", "命令"], ["project", "切换项目"],
 ];
+const categoryPrompts: Record<Category, string> = {
+  all: "搜索会话、团队或命令", conversation: "搜索当前项目的对话", team: "搜索团队和成员会话",
+  command: "搜索命令", project: "输入要切换的项目名称",
+};
 const itemId = (target: DesktopView) => target.kind === "session" ? target.project + "/" + target.session
   : target.kind === "team" ? target.project + "/" + target.teamId + "/" + (target.chatId ?? "") : target.project;
 
@@ -72,9 +77,10 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
     id: itemId(entry), title: entry.title, detail: entry.kind === "team" ? (entry.chatId ? entry.teamName ?? "团队会话" : "团队") : "普通对话",
     category: entry.kind === "team" ? "team" : "conversation", action: entry,
   }));
-  const matches = (category === "project" ? projectItems : [...commands, ...threads])
+  const filtered = (category === "project" ? projectItems : [...commands, ...threads])
     .filter(item => (category === "all" || item.category === category) &&
-      queryParts.every(part => [item.title, item.detail, item.keywords].join(" ").toLocaleLowerCase().includes(part))).slice(0, 32);
+      queryParts.every(part => [item.title, item.detail, item.keywords].join(" ").toLocaleLowerCase().includes(part)));
+  const matches = filtered.slice(0, 32);
   const active = Math.min(position, Math.max(0, matches.length - 1));
 
   useEffect(() => {
@@ -95,9 +101,10 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
     }}
     onClick={event => { if (event.target === dialog.current) onClose(); }}>
     <div className="desktop-palette-body">
-      <label><Search size={18} /><input ref={input} type="search" role="combobox" aria-label="搜索会话、团队或命令"
+      <div className="palette-search"><Search size={19} aria-hidden="true" />
+        <input ref={input} type="search" role="combobox" aria-label={categoryPrompts[category]}
         aria-autocomplete="list" aria-expanded="true" aria-controls="desktop-palette-results" aria-activedescendant={matches.length ? "desktop-result-" + active : undefined}
-        placeholder="搜索会话、团队或命令" value={query} onChange={event => { setQuery(event.target.value); setPosition(0); }}
+        placeholder={categoryPrompts[category]} value={query} onChange={event => { setQuery(event.target.value); setPosition(0); }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -106,24 +113,33 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
             setPosition((active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length);
           }
           if (event.key === "Enter" && matches[active] && !busy) { event.preventDefault(); onAction(matches[active].action); }
-        }} /><kbd>Esc</kbd></label>
+        }} />
+        {query && <button type="button" className="palette-clear" aria-label="清空搜索" title="清空搜索"
+          onClick={() => { setQuery(""); setPosition(0); input.current?.focus(); }}><X size={15} aria-hidden="true" /></button>}
+        <kbd>Esc</kbd>
+      </div>
       <div className="palette-scope">
-        <span title={project}>{group?.title ?? "当前项目"}</span>
+        <span title={project}><FolderOpen size={14} aria-hidden="true" />{group?.title ?? "当前项目"}</span>
         <nav aria-label="按类型筛选">{categories.map(([key, title]) => <button key={key} type="button" aria-pressed={category === key}
           onClick={() => { setCategory(key); setPosition(0); input.current?.focus(); }}>{title}</button>)}</nav>
       </div>
       <div id="desktop-palette-results" role="listbox">
         {matches.map((item, index) => {
           const Icon = item.action.kind === "new" ? Plus : item.action.kind === "runs" ? Activity : item.action.kind === "settings" ? Settings2
-            : item.category === "project" ? Folder : item.category === "team" ? ("chatId" in item.action ? UserRound : Users) : MessageSquare;
+            : item.action.kind === "deliverables" ? PackageCheck : item.action.kind === "reports" ? Inbox
+            : item.action.kind === "team_home" ? Users : item.category === "project" ? Folder
+            : item.category === "team" ? ("chatId" in item.action ? UserRound : Users) : MessageSquare;
           return <button key={item.id} id={"desktop-result-" + index} type="button" role="option"
             aria-selected={index === active} tabIndex={-1} disabled={busy} onMouseMove={() => setPosition(index)} onClick={() => onAction(item.action)}>
-            <Icon size={16} aria-hidden="true" /><strong>{item.title}</strong><small>{item.detail}</small>
+            <Icon size={16} aria-hidden="true" /><strong title={item.title}>{item.title}</strong><small title={item.detail}>{item.detail}</small>
           </button>;
         })}
-        {!matches.length && <p>没有匹配结果。</p>}
+        {!matches.length && <p className="palette-empty"><SearchX size={23} aria-hidden="true" />
+          {query ? "没有匹配结果，试试其他关键词或切换分类。" : "这个分类下还没有记录。"}</p>}
       </div>
-      <footer><span>↑ ↓ 选择</span><span>↵ 打开</span></footer>
+      <footer><span role="status">{filtered.length > matches.length
+        ? `显示前 ${matches.length} 项，共 ${filtered.length} 项` : `${matches.length} 项结果`}</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>↵</kbd> 打开</span></footer>
     </div>
   </dialog>;
 }
