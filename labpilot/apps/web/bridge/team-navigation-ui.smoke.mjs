@@ -161,6 +161,24 @@ await runTeamBrowser({
     await until(ready(".team-case"), "Initial group did not open");
     await send("@数据审查 " + groupQuestion);
     await input(".team-draft textarea", groupDraft);
+    if (!baseline) {
+      const layout = await evaluate(`(() => {
+        const log = document.querySelector(".team-transcript");
+        const user = log.querySelector(".team-user");
+        const reply = log.querySelector('.team-message[data-person="role"]');
+        const bounds = log.getBoundingClientRect();
+        return {
+          gap: reply.getBoundingClientRect().top - user.getBoundingClientRect().bottom,
+          readable: [user, reply].every(row => {
+            const text = row.querySelector("p");
+            const avatar = row.querySelector("header > .team-identity-avatar").getBoundingClientRect();
+            return getComputedStyle(text).fontSize === "14px" && text.scrollWidth <= text.clientWidth + 1 &&
+              avatar.left >= bounds.left && avatar.right <= bounds.right;
+          }),
+        };
+      })()`);
+      assert.ok(layout.readable && layout.gap >= 10, JSON.stringify(layout));
+    }
     await capture("01-group-wide-light");
     if (baseline) {
       await click(inspector);

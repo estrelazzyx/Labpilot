@@ -43,20 +43,34 @@
 [data-desktop] .team-workspace-native .team-message:is(.team-user, .team-answer, .team-discussion, .team-delegate, .team-stream, .team-partial) {
   box-sizing: border-box;
   inline-size: fit-content;
-  max-inline-size: min(500px, 93%);
+  max-inline-size: min(580px, 93%);
   margin-inline: 0 auto;
-  margin-block-end: 5px;
-  padding: 5px 8px;
-  border: 1px solid var(--wb-border);
-  border-radius: 4px 12px 12px;
-  background: var(--wb-surface);
+  margin-block-end: 15px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
   text-align: left;
 }
 [data-desktop] .team-workspace-native .team-message.team-user {
   max-inline-size: min(420px, 88%);
   margin-inline: auto 0;
-  border-radius: 12px 4px 12px 12px;
-  background: var(--wb-selected);
+  padding: 9px 13px 6px;
+  border-radius: 15px 5px 15px 15px;
+}
+:root[data-theme] [data-desktop] .team-workspace-native .team-message.team-user {
+  background: color-mix(in srgb, var(--wb-selected) 65%, var(--wb-surface));
+}
+[data-desktop] .team-workspace-native .team-message.team-report {
+  border: 1px solid var(--wb-border);
+  border-inline-start: 3px solid var(--wb-accent);
+  background: var(--wb-surface);
+  border-radius: 10px;
+  padding: 10px 13px;
+  margin-block: 6px 16px;
+}
+[data-desktop] .team-workspace-native .team-message > .team-report-links > .team-reply-button,
+[data-desktop] .team-workspace-native .team-message > .team-message-references {
+  margin-inline-start: 0;
 }
 [data-desktop] .team-workspace-native .team-message:is(.team-user, .team-answer, .team-discussion, .team-delegate, .team-stream, .team-partial) >
   :is(p, .team-quote, .team-reply-button) {
@@ -68,16 +82,24 @@
 [data-desktop] .team-workspace-native .team-message > p {
   font-size: 13px;
   line-height: 18px;
-  margin-block: 2px 1px;
+  margin-block: 5px 3px;
   tab-size: 4;
 }
-[data-desktop] .team-workspace-native .team-message > header { gap: 2px 6px; }
+[data-desktop] .team-workspace-native .team-message > header { gap: 4px 8px; line-height: 1.5; }
 [data-desktop] .team-workspace-native .team-message > header strong { font-size: 13px; }
 [data-desktop] .team-workspace-native .team-message > header small { font-size: 11px; }
 .team-message-preview { --team-preview-lines: 3; }
 .team-message-preview > span { display: block; }
 .team-message-preview[data-expanded=false] { max-block-size: calc(var(--team-preview-lines) * 1lh); overflow: clip; }
-[data-desktop] .team-workspace-native .team-message > .team-reply-button { min-block-size: 24px; }
+[data-desktop] .team-workspace-native .team-message > .team-reply-button {
+  min-block-size: 25px;
+  padding-block: 3px;
+  border-radius: 6px;
+}
+[data-desktop] .team-workspace-native .team-message .team-reply-button:hover:enabled {
+  color: var(--wb-accent);
+  background: var(--wb-selected);
+}
 [data-desktop] .team-workspace-native .team-message .team-message-toggle {
   color: var(--wb-accent);
   padding-inline: 5px;
@@ -86,9 +108,30 @@
 [data-desktop] .team-workspace-native :is(.team-quote, .team-message .team-address) {
   background: var(--wb-raised); border-color: var(--wb-control); color: var(--wb-accent);
 }
-[data-desktop] .team-workspace-native .team-message > .team-quote { margin-block: 3px 1px; padding: 3px 6px; }
+[data-desktop] .team-workspace-native .team-message > .team-quote {
+  margin: 6px 0;
+  padding: 5px 9px;
+  border-radius: 2px 7px 7px 2px;
+  line-height: 1.6;
+}
+:root[data-theme] [data-desktop] .team-workspace-native .team-message > .team-quote {
+  border-inline-start: 2px solid var(--wb-accent);
+  background: color-mix(in srgb, var(--wb-raised) 66%, transparent);
+}
+:root[data-theme] [data-desktop] .team-message .team-quote a {
+  color: var(--wb-muted);
+  text-decoration: none;
+}
+:root[data-theme] [data-desktop] .team-message .team-quote a:is(:hover, :focus-visible) {
+  color: var(--wb-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-height: 640px) {
+  [data-desktop] .team-workspace-native .team-message[data-person] { margin-block-end: 10px; }
+}
 [data-desktop] .team-workspace-native select option { background: var(--wb-surface); color: var(--wb-text); }
-[data-desktop] .team-workspace-native .team-transcript { padding-block: 8px; }
+[data-desktop] .team-workspace-native .team-transcript { padding-block: 16px 6px; }
 [data-desktop] .team-workspace-native .team-transcript-wrap { position: relative; }
 .team-return-latest {
   position: absolute;
