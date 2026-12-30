@@ -1,5 +1,7 @@
 # LabPilot 0.34 手机助手
 
+[返回首页](../../../../README.md) · [桌面版](../../desktop/README.md) · [连接方式](#不依赖手机和电脑打洞的选项) · [手机能做什么](#手机能做什么)
+
 ## 先在电脑上准备
 
 在同一台电脑运行 LabPilot 0.34 桌面工作台和对应版本的静态页面容器。Docker Engine 建议使用 28.0.0 或更新版。较早版本的回环端口发布存在同一二层网络可达的例外。 [Docker 端口发布文档](https://docs.docker.com/engine/network/port-publishing/)

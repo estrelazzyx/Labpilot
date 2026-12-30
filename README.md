@@ -1,115 +1,56 @@
-<p align="center">
-  <a href="https://pi.dev">
-    <img alt="pi logo" src="https://pi.dev/logo-auto.svg" width="128">
-  </a>
-</p>
-<p align="center">
-  <a href="https://discord.com/invite/3cU7Bz4UPx"><img alt="Discord" src="https://img.shields.io/badge/discord-community-5865F2?style=flat-square&logo=discord&logoColor=white" /></a>
-  <a href="https://www.npmjs.com/package/@earendil-works/pi-coding-agent"><img alt="npm" src="https://img.shields.io/npm/v/@earendil-works/pi-coding-agent?style=flat-square" /></a>
-</p>
+# LabPilot 智研实验室
 
-> New issues and PRs from new contributors are auto-closed by default. Maintainers review auto-closed issues daily. See [CONTRIBUTING.md](CONTRIBUTING.md).
+LabPilot 是面向深度学习研究的本地工作台。你可以让多个 AI 角色分工审查资料，逐条追溯报告里的引用，也可以在同一个项目中管理 PyTorch 训练、比较运行结果和审阅代码补丁。
 
-# Pi Agent Harness
+[桌面版入门](labpilot/apps/desktop/README.md) · [从源码启动](#从源码启动) · [文档导航](#文档导航) · [0.54 版本清单](labpilot/release/manifest-054.json)
 
-This is the home of the Pi agent harness project including our self extensible coding agent.
+![LabPilot 桌面工作台。左侧为七角色实验组，中间是团队汇报，右侧可展开每条结论引用的原文](docs/images/labpilot-team-research.png)
 
-* **[@earendil-works/pi-coding-agent](packages/coding-agent)**: Interactive coding agent CLI
-* **[@earendil-works/pi-agent-core](packages/agent)**: Agent runtime with tool calling and state management
-* **[@earendil-works/pi-ai](packages/ai)**: Unified multi-provider LLM API (OpenAI, Anthropic, Google, …)
+*图为 0.54 桌面版使用合成资料和本地模拟模型的核证示例。两组准确率分别为 80% 和 90%，原文只记录了观测结果，报告将差异的原因标为「证据不足」。*
 
-To learn more about Pi:
+## 第一次使用
 
-* [Visit pi.dev](https://pi.dev), the project website with demos
-* [Read the documentation](https://pi.dev/docs/latest), but you can also ask the agent to explain itself
+- **[离线试用](labpilot/apps/desktop/README.md#试用示例)**　首次打开尚未配置模型的 macOS 桌面版，在「普通对话」选择「试用示例 · 无需配置」。展开两条原摘录，看看为什么总体准确率可以计算，子集准确率却无法确定。这个示例不会调用模型。
+- **[核对资料](labpilot/apps/desktop/README.md#资料核证)**　在项目知识库导入 Markdown 或纯文本，把知识库绑定到团队并新建群聊。在桌面版群聊选择「发起资料核证」，预览摘录和接收方后再发送。
+- **[运行训练](labpilot/README.md#安装)**　配置实验服务，扫描项目并检查环境。同一实验的冒烟运行成功后，才能申请正式训练。每次提交都需要单独审批。
 
-## All Packages
+工作台在本机保存项目记录。使用远程模型时，所选服务商会收到请求中的问题和资料摘录。团队研究只分析资料，训练和写入代码有独立的审批流程。
 
-| Package | Description |
-|---------|-------------|
-| **[@earendil-works/chord](packages/chord)** | Standalone application-composition runtime for services, replicated state, RPC, and plugins |
-| **[@earendil-works/pi-telemetry](packages/telemetry)** | Vendor-neutral telemetry contracts, reference adapter, conformance tests, and typed schemas |
-| **[@earendil-works/pi-ai](packages/ai)** | Unified multi-provider LLM API (OpenAI, Anthropic, Google, etc.) |
-| **[@earendil-works/pi-agent-core](packages/agent)** | Agent runtime with tool calling and state management |
-| **[@earendil-works/pi-coding-agent](packages/coding-agent)** | Interactive coding agent CLI |
-| **[@earendil-works/pi-tui](packages/tui)** | Terminal UI library with differential rendering |
+## 从源码启动
 
-For Slack/chat automation and workflows see [earendil-works/pi-chat](https://github.com/earendil-works/pi-chat).
+浏览器开发版支持对话、知识库和团队工作台。上图中的「发起资料核证」和离线试用入口位于 [macOS 桌面版](labpilot/apps/desktop/README.md#打包与验收)。
 
-## Permissions & Containerization
+准备 Node.js 24 和 npm。在 macOS 或 Linux 上从仓库根目录运行以下命令。首次安装依赖需要联网，构建时会使用仓库自带的模型目录。
 
-Pi does not include a built-in permission system for restricting filesystem, process, network, or credential access. By default, it runs with the permissions of the user and process that launched it.
-
-If you need stronger boundaries, containerize or sandbox Pi. See [packages/coding-agent/docs/containerization.md](packages/coding-agent/docs/containerization.md) for three patterns:
-
-- **Gondolin extension**: keep `pi` and provider auth on the host while routing built-in tools and `!` commands into a local Linux micro-VM.
-- **Plain Docker**: run the whole `pi` process in a local container for simple isolation.
-- **OpenShell**: run the whole `pi` process in a policy-controlled sandbox.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and [AGENTS.md](AGENTS.md) for project-specific rules (for both humans and agents).  Longer term plans for Pi can also be found in [RFCs](https://rfc.earendil.com/keyword/pi/).
-
-## Development
-
-```bash
-npm install --ignore-scripts  # Install all dependencies without running lifecycle scripts
-npm run build         # Refresh model data, then build all packages
-npm run build:offline # Rebuild using existing model data without network access
-npm run check         # Lint, format, and type check
-./test.sh            # Run tests (skips LLM-dependent tests without API keys)
-./pi-test.sh         # Run pi from sources (can be run from any directory)
+```sh
+npm ci --ignore-scripts
+npm run build:offline
+npm --prefix labpilot/apps/web ci --ignore-scripts
+npm --prefix labpilot/apps/web run bridge
 ```
 
-## Building standalone binaries from release source
+保持第一个终端运行，在第二个终端从仓库根目录启动前端。
 
-GitHub releases include a versioned source archive covered by the release's `SHA256SUMS` file. Extract it and run the same build script used for the official standalone binaries:
-
-```bash
-VERSION="<release-version>"
-tar -xzf "pi-${VERSION}-source.tar.gz"
-cd "pi-${VERSION}"
-./scripts/build-binaries.sh --offline-model-data --platform linux-x64 --out "$PWD/out"
+```sh
+npm --prefix labpilot/apps/web run dev
 ```
 
-The archive includes release model data and native prebuilds. `--offline-model-data` uses that model data without refreshing provider catalogs. The script installs dependencies and builds the executable with its runtime assets; pass `--skip-install` if dependencies are already provided.
+打开 <http://127.0.0.1:5173>，在「设置」里配置模型。普通对话和团队讨论可以单独运行。使用实验或补丁工具时，请先按[实验服务配置](labpilot/README.md#配置)为服务和 Bridge 设置相同的 `LABPILOT_API_TOKEN`，再启动两个进程。
 
-## Supply-chain hardening
+## 文档导航
 
-We treat npm dependency changes as reviewed code changes.
+| 我要做什么 | 从哪里开始 |
+| --- | --- |
+| 配置模型、打开项目或切换账号 | [桌面版入门](labpilot/apps/desktop/README.md) · [Web 项目与账号](labpilot/apps/web/README.md#项目选择与账号) |
+| 导入资料，查看引用和研究报告 | [项目知识库](labpilot/apps/web/README.md#项目知识库) · [资料核证](labpilot/apps/desktop/README.md#资料核证) |
+| 配置七角色实验组，暂停或恢复任务 | [实验组模板](labpilot/apps/desktop/README.md#深度学习实验组) · [研究工作流](labpilot/apps/desktop/README.md#深度学习研究工作流) |
+| 提交训练、查看日志、比较运行结果 | [实验流程](labpilot/README.md#典型流程) · [API 概览](labpilot/README.md#api-概览) |
+| 审阅、验证和回滚代码补丁 | [补丁流程](labpilot/README.md#代码修改流程) · [团队审批](labpilot/apps/web/README.md#团队工作台) |
+| 接入手机或消息平台 | [手机助手](labpilot/apps/web/companion/README.md) · [多平台 Bot](labpilot/apps/web/README.md#多平台-bot) |
+| 开发与验收 | [Web 工作台](labpilot/apps/web/README.md#前置条件) · [macOS 打包](labpilot/apps/desktop/README.md#打包与验收) · [后端测试](labpilot/README.md#测试与验收) |
 
-- Direct external dependencies are pinned to exact versions. Internal workspace packages remain version-ranged.
-- `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution.
-- `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1` is set.
-- `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent shrinkwrap.
-- The published CLI package includes `packages/coding-agent/npm-shrinkwrap.json`, generated from the root lockfile, to pin transitive deps for npm users.
-- Release smoke tests use `npm run release:local` to build, pack, and create isolated npm and Bun installs outside the repo before tagging a release.
-- Local release installs, documented npm installs, and `pi update --self` use `--ignore-scripts` where supported.
-- CI installs with `npm ci --ignore-scripts`, and a scheduled GitHub workflow runs `npm audit --omit=dev` plus `npm audit signatures --omit=dev`.
-- Shrinkwrap generation has an explicit allowlist for dependency lifecycle scripts; new lifecycle-script deps fail checks until reviewed.
+## 源码与许可
 
-## Share your OSS coding agent sessions
+[桌面应用](labpilot/apps/desktop/) · [前端](labpilot/apps/web/src/) · [本地服务与团队调度](labpilot/apps/web/bridge/) · [实验 API 与训练进程](labpilot/services/api/app/) · [测试](labpilot/tests/)
 
-If you use Pi or other coding agents for open source work, please share your sessions.
-
-Public OSS session data helps improve coding agents with real-world tasks, tool use, failures, and fixes instead of toy benchmarks.
-
-For the full explanation, see [this post on X](https://x.com/badlogicgames/status/2037811643774652911).
-
-To publish sessions, use [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf). Read its README.md for setup instructions. All you need is a Hugging Face account, the Hugging Face CLI, and `pi-share-hf`.
-
-You can also watch [this video](https://x.com/badlogicgames/status/2041151967695634619), where I show how I publish my `pi-mono` sessions.
-
-I regularly publish my own `pi-mono` work sessions here:
-
-- [badlogicgames/pi-mono on Hugging Face](https://huggingface.co/datasets/badlogicgames/pi-mono)
-
-## License
-
-MIT
-
-<p align="center">
-  <a href="https://pi.dev">pi.dev</a> domain graciously donated by
-  <br /><br />
-  <a href="https://exe.dev"><img src="packages/coding-agent/docs/images/exy.png" alt="Exy mascot" width="48" /><br />exe.dev</a>
-</p>
+[MIT 许可证](LICENSE) · [内置研究资料的来源与许可](labpilot/apps/web/bridge/research-pack/README.md)
