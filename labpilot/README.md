@@ -20,7 +20,7 @@ LabPilot 的实验服务使用 FastAPI 管理项目扫描、配置校验、审�
 - Checkpoint 发现：新旧快照对比、SHA-256、artifacts 表登记
 - 分析：OOM/NaN/路径/依赖/checkpoint/超时/异常退出/停滞/过拟合诊断，多 run 指标对比与公平性提示（数据库指标优先于日志）
 - 报告：仅使用已记录事实生成 Markdown，持久化为带 SHA-256 的私有文件
-- 代码修改流水线：analyze → propose（unified diff）→ validate（AST/JSON/TOML）→ test（隔离镜像 pytest）→ smoke（隔离镜像训练入口）→ apply（独立审批 + 备份 + 原子替换）→ rollback（独立审批 + 校验还原）
+- [代码修改](#代码修改流程)支持单文件补丁与团队批量补丁。两者均在项目副本中检查，写入前须人工审批。
 - API 重启恢复：失联 RUNNING 标记失败，未接管的 QUEUED 重新拉起 Worker
 - Pi TypeScript 扩展：TypeBox 工具、HTTP 超时/取消、fail-closed 审批 UI、`resources_discover` 技能
 - Windows 启动脚本与 NVIDIA 硬件验收脚本（要求终端输入 APPROVE，非交互环境拒绝执行）
@@ -43,7 +43,8 @@ labpilot/
 │  ├─ worker.py          # 独立训练执行进程
 │  ├─ analysis.py        # 指标解析与诊断
 │  ├─ reports.py         # Markdown 报告渲染
-│  ├─ patches.py         # 代码修改流水线
+│  ├─ patches.py         # 单文件补丁、备份与回滚
+│  ├─ patch_batches.py   # 团队补丁版本、整批审批与中断恢复
 │  ├─ context.py         # 有界上下文摘要
 │  ├─ routes/            # HTTP 路由
 │  └─ schemas/           # Pydantic 模型
@@ -84,7 +85,7 @@ py -3.11 -m venv .venv
 | `LABPILOT_SCAN_MAX_FILES` | `5000` | 单次扫描/补丁镜像的最大文件数 |
 | `LABPILOT_SCAN_MAX_FILE_BYTES` | `1048576` | 单文件读取上限 |
 | `LABPILOT_APPROVAL_TTL_SECONDS` | `900` | 审批有效期 |
-| `LABPILOT_RUN_TIMEOUT_SECONDS` | `86400` | Run 与补丁测试超时 |
+| `LABPILOT_RUN_TIMEOUT_SECONDS` | `86400` | Run 与补丁测试超时。团队补丁的每项检查另有 90 秒上限 |
 | `LABPILOT_MAX_OUTPUT_BYTES` | `1048576` | Run/补丁输出字节预算 |
 | `LABPILOT_WORKER_POLL_INTERVAL_MS` | `250` | Worker 轮询间隔 |
 | `LABPILOT_ALLOW_CPU_SMOKE` | `false` | 仅允许 smoke 使用 CPU；正式训练永远要求 GPU |
@@ -109,23 +110,24 @@ $env:LABPILOT_API_TOKEN = .venv\Scripts\python.exe -c "import secrets; print(sec
 powershell -File scripts\start_windows.ps1 -AllowedRoot "F:\SimKD"
 ```
 
-服务只监听 `127.0.0.1:8080`。健康检查：`curl http://127.0.0.1:8080/health`。
+按上述命令启动后，可用 `curl http://127.0.0.1:8080/health` 检查服务。桌面版由启动程序分配本机端口。
 
 ## API 概览
 
-所有路由同时提供裸路径与 `/api/v1` 前缀。
+所有路由均支持下表路径和 `/api/v1` 前缀。除健康检查外，请在请求头中携带 `Authorization: Bearer <LABPILOT_API_TOKEN>`。
 
 | 分组 | 端点 |
 | --- | --- |
 | 系统 | `GET /health` |
 | 项目 | `POST /projects/scan`，`GET /projects/{id}` |
 | 环境 | `POST /environment/inspect`，`GET /environment/gpu` |
-| 实验 | `POST /experiments`，`GET /experiments`，`GET/PATCH /experiments/{id}`，`POST /experiments/{id}/validate`，`POST /experiments/{id}/runs`，`GET /experiments/{id}/runs`，`POST /experiments/{id}/delete` |
+| 实验 | `POST /experiments`，`GET /experiments`，`GET/PATCH /experiments/{id}`，`POST /experiments/{id}/validate`，`POST /experiments/{id}/runs`，`POST /experiments/runs`，`GET /experiments/{id}/runs`，`POST /experiments/{id}/delete` |
 | 审批 | `GET /approvals/{id}`，`POST /approvals/{id}/decision` |
 | Run | `POST /runs/{id}/submit`，`GET /runs/{id}`，`GET /runs/{id}/logs`，`GET /runs/{id}/events`，`GET /runs/{id}/artifacts`，`GET /runs/{id}/context`，`POST /runs/{id}/stop` |
 | 分析 | `POST /analysis/compare`，`POST /analysis/diagnose` |
 | 报告 | `POST /reports/generate`，`GET /reports/{id}` |
-| 补丁 | `POST /patches/analyze`，`POST /patches`，`GET /patches/{id}`，`GET /patches/{id}/preview`，`POST /patches/{id}/validate`，`POST /patches/{id}/test`，`POST /patches/{id}/smoke`，`POST /patches/{id}/apply`，`POST /patches/{id}/rollback` |
+| 单文件补丁 | `POST /patches/source`，`POST /patches/analyze`，`POST /patches`，`GET /patches/{id}`，`GET /patches/{id}/preview`，`POST /patches/{id}/validate`，`POST /patches/{id}/test`，`POST /patches/{id}/smoke`，`POST /patches/{id}/apply`，`POST /patches/{id}/rollback` |
+| 团队批量补丁 | `POST /patch-batches`，`POST /patch-batches/status`，`POST /patch-batches/{id}/preview`，`POST /patch-batches/{id}/checks`，`POST /patch-batches/{id}/prepare`，`POST /patch-batches/{id}/apply`，`POST /patch-batches/{id}/reject` |
 
 ### 典型流程
 
@@ -141,13 +143,23 @@ powershell -File scripts\start_windows.ps1 -AllowedRoot "F:\SimKD"
 
 ### 代码修改流程
 
-后端按顺序检查 `analyze → propose → validate → test → smoke → apply（审批）→ rollback（如需，独立审批）`。测试与冒烟都在私有镜像目录执行，应用前校验原文件哈希未变，应用时创建私有备份，失败自动还原。聊天中的「开始吧」不会跳过数据库审批。
+**单文件补丁**依次执行 `analyze → propose → validate → test → smoke`。向 `/patches/{id}/apply` 提交 `{}` 申请审批，用返回的 `approval.id` 调用 `POST /approvals/{id}/decision`。人工批准后，携带 `approval_id` 再次提交到应用端点。应用前会核对原文件哈希并备份。需要还原时，对 `/patches/{id}/rollback` 单独走一次审批流程。
+
+[团队批量补丁](apps/web/README.md#团队补丁)按版本审批，即使只选一个文件也走批量流程。每个 `/patch-batches` 请求体都要传同一个 `scope`（团队会话 ID）。
+
+1. 向 `POST /patches/source` 提交 `project_id` 和 `relative_path`，读取各文件的内容和哈希。向 `POST /patch-batches` 提交 `project_id`、`reason` 和 `files`。每项包含相对路径 `path`、修改后的完整内容 `content` 和原文件哈希 `expected_sha256`。
+2. 用 `POST /patch-batches/{id}/preview` 查看整批差异。向该版本的 `checks` 提交 `python_path`、`test_path` 和 `smoke_path`，依次运行 pytest 和冒烟检查。通过后调用 `prepare` 获取审批摘要和 `approval_id`。
+3. 用审批 ID 调用 `POST /approvals/{id}/decision`，以 `approved` 表示人工决定。再用批次 ID 调用该版本的 `apply`（批准）或 `reject`（驳回），请求体携带 `scope` 和 `approval_id`。审批仅对当前会话的这一版有效，修订后须重新检查和审批。
+
+批量补丁先校验全部原文件，再逐个替换。写入失败时服务会尝试恢复已写入的文件，启动时也会检查中断的 `APPLYING` 版本。可向 `POST /patch-batches/status` 提交 `scope` 和 `ids` 查询结果。状态为 `RECOVERED` 或 `APPLY_FAILED` 时可以重新检查并申请审批。若为 `RECOVERY_REQUIRED`，请先保留现场，再按 `recovery.conflicts` 逐个核对文件。成功应用的批次没有整批回滚端点。
 
 ## Pi 扩展
 
 `labpilot/apps/pi-extension/index.ts` 注册实验工具与补丁工具两类。`submit_run`、`stop_run`、`apply_patch`、`rollback_patch` 必须经过后端审批 + `ctx.ui.confirm`，无 UI 时 fail-closed 并记录拒绝。扩展不提供 shell 工具，不做业务判断。扩展同时发现一个总流程 Skill 和七个专项科研 Skill：实验规划、训练监控与诊断、统计比较、科研写作、证据报告、引文核验、安全代码修改。
 
-将项目级扩展放入 `.pi/extensions/` 或用 `pi -e labpilot/apps/pi-extension/index.ts` 显式加载。`LABPILOT_API_URL` 默认 `http://127.0.0.1:8080/api/v1`，扩展只接受 `127.0.0.1` 或 `localhost` 的 HTTP `/api/v1` 地址；配置值为空、远程地址、其他协议或重定向都会被拒绝。API 与扩展必须共享 `LABPILOT_API_TOKEN`，该值通过 `Authorization: Bearer` 发送，不写入 URL、请求体或日志。
+独立运行时，将项目级扩展放入 `.pi/extensions/` 或用 `pi -e labpilot/apps/pi-extension/index.ts` 显式加载。`LABPILOT_API_URL` 默认使用 `http://127.0.0.1:8080/api/v1`，主机名也可用 `localhost`，端口固定为 `8080`。桌面版由启动程序传入本次启动的 `http://127.0.0.1:<端口>/api/v1` 地址，无需手动配置。
+
+扩展拒绝空字符串、远程地址、非 HTTP 协议和重定向。API 与扩展必须共享 `LABPILOT_API_TOKEN`。扩展通过 `Authorization: Bearer` 发送令牌，不写入 URL、请求体或日志。
 
 ## 安全边界
 
