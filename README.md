@@ -53,4 +53,10 @@ npm --prefix labpilot/apps/web run dev
 
 [桌面应用](labpilot/apps/desktop/) · [前端](labpilot/apps/web/src/) · [本地服务与团队调度](labpilot/apps/web/bridge/) · [实验 API 与训练进程](labpilot/services/api/app/) · [测试](labpilot/tests/)
 
-[MIT 许可证](LICENSE) · [内置研究资料的来源与许可](labpilot/apps/web/bridge/research-pack/README.md)
+[内置研究资料的来源与许可](labpilot/apps/web/bridge/research-pack/README.md)
+
+## 致谢
+
+LabPilot 基于 [Pi Agent](https://github.com/earendil-works/pi) 开发，使用它接入模型、管理会话和调用工具。感谢 Mario Zechner 和所有 Pi 贡献者。
+
+Pi Agent 采用 [MIT 许可证](LICENSE)。
