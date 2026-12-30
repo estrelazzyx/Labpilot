@@ -135,7 +135,7 @@ if (stage === "restored") {
 }
 if (stage === "team-empty") {
   named("关闭终端面板").click();
-  const space = name => [...document.querySelectorAll(".desktop-spaces button")].find(item => item.textContent.startsWith(name));
+  const space = name => document.querySelector('.desktop-spaces button[aria-label="' + name + '"]');
   space("团队").click();
   const empty = () => document.querySelector(".desktop-team-surface:not([hidden]) .team-empty");
   await until(() => empty()?.querySelector("h2")?.textContent === "开始团队会话", "Team empty state did not open");
@@ -146,7 +146,7 @@ if (stage === "team-empty") {
   await run("printf 'TEAM_SCOPE-%s\\n' '012'", "TEAM_SCOPE-012");
   named("关闭终端面板").click();
   await until(() => !panel(), "Team terminal did not close");
-  space("对话").click();
+  space("普通对话").click();
   await until(() => document.querySelector(".desktop-dialogue-surface:not([hidden]) .first-model-trigger") &&
     !document.querySelector(".desktop-team-surface:not([hidden])"), "Ordinary dialogue was not independent");
   space("团队").click();

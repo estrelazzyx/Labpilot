@@ -360,8 +360,8 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                     const agent = [...log.querySelectorAll('.team-answer')].find(row => row.querySelector('p')?.textContent.includes('角色交接-34'));
                     if (!user || !agent) return 'Missing the quoted exchange';
                     user.scrollIntoView({block: 'start'});
-                    await new Promise(resolve => requestAnimationFrame(resolve));
-                    await new Promise(resolve => requestAnimationFrame(resolve));
+                    // WebKit can suspend animation frames while the verification window is covered.
+                    await new Promise(resolve => setTimeout(resolve, 120));
                     const view = log.getBoundingClientRect();
                     const padding = getComputedStyle(log);
                     const left = view.left + parseFloat(padding.paddingLeft);
@@ -375,11 +375,16 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                         && agentBox.bottom > view.top + 35 && agentBox.top < view.bottom - 35;
                     const prose = [user, agent].every(row => {
                         const style = getComputedStyle(row.querySelector('p'));
-                        return style.textAlign === 'left' && style.fontSize === '13px';
+                        return style.textAlign === 'left' && style.fontSize === '14px';
                     });
                     const compact = short && short.getBoundingClientRect().width < right - left - 35;
                     const noOverflow = log.scrollWidth <= log.clientWidth + 1
-                        && [user, agent].every(row => row.scrollWidth <= row.clientWidth + 1);
+                        && [user, agent].every(row => {
+                            // Avatars intentionally sit outside the bubble, inside the transcript gutter.
+                            const avatar = row.querySelector(':scope > header > .team-identity-avatar')?.getBoundingClientRect();
+                            return avatar && avatar.left >= view.left - 1 && avatar.right <= view.left + log.clientWidth + 1
+                                && [...row.children].every(child => child.scrollWidth <= child.clientWidth + 1);
+                        });
                     const measure = rect => ({width: Math.round(rect.width), height: Math.round(rect.height)});
                     const visibleMessages = [...log.querySelectorAll('.team-message')].filter(row => {
                         const rect = row.getBoundingClientRect();
@@ -412,7 +417,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                         if (!body) return 'missing long reply';
                         const style = getComputedStyle(body);
                         const height = Math.abs(body.clientHeight - previewLines * parseFloat(style.lineHeight));
-                        if (body.dataset.expanded === 'false' && style.fontSize === '13px' && height < 2) return 'ok';
+                        if (body.dataset.expanded === 'false' && style.fontSize === '14px' && height < 2) return 'ok';
                         return JSON.stringify({ expanded: body.dataset.expanded, font: style.fontSize, height: body.clientHeight, lineHeight: style.lineHeight });
                         """, arguments: ["previewLines": previewLines], in: nil, contentWorld: .page)
                     guard preview as? String == "ok" else {
@@ -433,8 +438,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                             return JSON.stringify({ focus: document.activeElement?.className, controls: control.getAttribute('aria-controls'), body: body.id });
                         }
                         control.click();
-                        await new Promise(resolve => requestAnimationFrame(resolve));
-                        await new Promise(resolve => requestAnimationFrame(resolve));
+                        await new Promise(resolve => setTimeout(resolve, 120));
                         row.scrollIntoView({block: 'start'});
                         const range = document.createRange();
                         range.selectNodeContents(body);
@@ -453,7 +457,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                 _ = try await view.evaluateJavaScript(paletteScript)
                 try? await Task.sleep(for: .milliseconds(250))
                 try await saveSnapshot(view, config: snapshot, to: state.appendingPathComponent("Palette.png"))
-                _ = try await view.evaluateJavaScript("document.querySelector('.desktop-palette[open]')?.close()")
+                _ = try await view.evaluateJavaScript("document.querySelector('.desktop-palette[open]')?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))")
                 window.setContentSize(NSSize(width: 760, height: 568))
                 window.contentView?.layoutSubtreeIfNeeded()
                 try? await Task.sleep(for: .milliseconds(250))
@@ -498,8 +502,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                             return JSON.stringify({ expanded: control?.getAttribute('aria-expanded'), width: body?.clientWidth, scrollWidth: body?.scrollWidth });
                         }
                         control.click();
-                        await new Promise(resolve => requestAnimationFrame(resolve));
-                        await new Promise(resolve => requestAnimationFrame(resolve));
+                        await new Promise(resolve => setTimeout(resolve, 120));
                         row.scrollIntoView({block: 'start'});
                         const fullHeight = row.querySelector('.team-message-preview > span').clientHeight;
                         return control.getAttribute('aria-expanded') === 'false' && body.clientHeight < fullHeight
@@ -554,7 +557,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                         const log = document.querySelector('.team-transcript');
                         latest.focus({preventScroll: true});
                         latest.click();
-                        await new Promise(resolve => requestAnimationFrame(resolve));
+                        await new Promise(resolve => setTimeout(resolve, 120));
                         return !document.querySelector('.team-return-latest')
                             && log.scrollHeight - log.clientHeight - log.scrollTop <= 2 && document.activeElement === log;
                         """, arguments: [:], in: nil, contentWorld: .page)
@@ -586,14 +589,15 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                 try await saveSnapshot(view, config: snapshot, to: state.appendingPathComponent("RunCenter.png"))
                 evidence["runCenterScreenshot"] = true
                 let dialogue = try await view.callAsyncJavaScript("""
-                    const button = text => [...document.querySelectorAll('.desktop-spaces button')].find(item => item.textContent.startsWith(text));
-                    button('对话').click();
+                    document.querySelector('.run-panel-close').click();
+                    document.querySelector('.desktop-spaces button[aria-label="普通对话"]').click();
                     const end = Date.now() + 5000;
                     while (!document.querySelector('.desktop-dialogue-surface:not([hidden]) .composer')) {
                         if (Date.now() >= end) return false;
                         await new Promise(resolve => setTimeout(resolve, 100));
                     }
-                    return !document.querySelector('.desktop-team-surface:not([hidden])') && !document.querySelector('.desktop-run-trigger');
+                    return !document.querySelector('.desktop-team-surface:not([hidden]), .workbench-reports, .desktop-runs[open]')
+                        && !!document.querySelector('.desktop-run-trigger[aria-expanded=false]');
                     """, arguments: [:], in: nil, contentWorld: .page)
                 guard dialogue as? Bool == true else { throw CocoaError(.fileReadCorruptFile) }
                 try await saveSnapshot(view, config: snapshot, to: state.appendingPathComponent("Dialogue.png"))
@@ -608,14 +612,15 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
                         const box = draft.getBoundingClientRect();
                         const hit = document.elementFromPoint(box.left + 12, box.top + 12);
                         return innerWidth <= 775 && root.scrollWidth <= root.clientWidth + 1
-                            && draft.contains(hit) && send.bottom <= innerHeight && !document.querySelector('.desktop-run-trigger');
+                            && draft.contains(hit) && send.bottom <= innerHeight && !document.querySelector('.workbench-reports')
+                            && !!document.querySelector('.desktop-run-trigger[aria-expanded=false]');
                     })()
                     """)
                 guard narrowDialogue as? Bool == true else { throw CocoaError(.fileReadCorruptFile) }
                 snapshot.rect = view.bounds
                 try await saveSnapshot(view, config: snapshot, to: state.appendingPathComponent("DialogueNarrow.png"))
                 let restored = try await view.callAsyncJavaScript("""
-                    [...document.querySelectorAll('.desktop-spaces button')].find(item => item.textContent === '团队').click();
+                    document.querySelector('.desktop-spaces button[aria-label="团队"]').click();
                     const end = Date.now() + 5000;
                     while (!document.querySelector('.desktop-team-surface:not([hidden])')) {
                         if (Date.now() >= end) return false;

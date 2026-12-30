@@ -95,17 +95,24 @@ const showPanel = async tab => {
   const control = [...document.querySelectorAll(".team-inspector-nav button")].find(item => item.textContent === tab);
   if (control?.getAttribute("aria-pressed") !== "true") control?.click();
 };
-const projectLabel = () => document.querySelector(".team-current-project strong, .desktop-project-list section.active .desktop-project-row button:last-child")?.textContent;
-const opens = (query, detail) => {
+const projectLabel = () => button("选择项目")?.textContent;
+const opens = (query, detail, projects = false) => {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true, cancelable: true }));
   return until(() => document.querySelector(".desktop-palette[open]"), "Command-K did not open the palette").then(async () => {
+    if (projects) {
+      const switcher = [...document.querySelectorAll(".palette-scope button")].find(item => item.textContent === "切换项目");
+      switcher.click();
+      await until(() => switcher.getAttribute("aria-pressed") === "true", "Project search did not activate");
+    }
     const input = document.querySelector(".desktop-palette input");
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, query);
     input.dispatchEvent(new Event("input", { bubbles: true }));
     const options = () => [...document.querySelectorAll(".desktop-palette [role=option]")];
     const label = row => row.textContent.includes(query) && (!detail || row.textContent.includes(detail));
     await until(() => options().some(label), "Title search did not return the conversation");
-    if (detail && options().filter(row => row.textContent.includes(query)).length < 2) throw new Error("Only one matching title was shown");
+    if (detail && options().some(row => row.textContent.includes(query) && !label(row))) {
+      throw new Error("Another project's identically titled conversation appeared in search");
+    }
     const press = key => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     press("ArrowDown");
     press("ArrowUp");
@@ -116,6 +123,13 @@ const opens = (query, detail) => {
     press("Enter");
     await until(() => !document.querySelector(".desktop-palette[open]"), "Keyboard selection did not close the palette");
   });
+};
+const openCsv = async (project, team) => {
+  if (projectLabel() !== project) {
+    await opens(project, undefined, true);
+    await until(() => projectLabel() === project && space("团队")?.disabled === false, "Project switch did not settle");
+  }
+  await opens("如何测试 CSV", team);
 };
 const checkedProject = async (label, model, marker) => {
   try { await until(() => projectLabel()?.includes(label) && document.querySelector(".team-chat-heading h2"), "Project and model did not match: " + label + " / " + model); }
@@ -148,7 +162,7 @@ const inspectGit = async marker => {
   }
   await until(() => content('.desktop-git section[aria-label="未跟踪"]').includes(marker + "-new.txt"), "Missing untracked changes");
 };
-const space = label => [...document.querySelectorAll(".desktop-spaces button")].find(item => item.textContent.startsWith(label));
+const space = label => document.querySelector('.desktop-spaces button[aria-label="' + label + '"]');
 const ordinary = ".desktop-dialogue-surface:not([hidden])";
 const visibleTeam = ".desktop-team-surface:not([hidden])";
 const enterText = (field, value) => {
@@ -156,9 +170,10 @@ const enterText = (field, value) => {
   field.dispatchEvent(new Event("input", { bubbles: true }));
 };
 if (!restart) {
-  await until(() => document.querySelector(ordinary + " textarea") && !space("对话").disabled &&
-    space("对话").getAttribute("aria-pressed") === "true", "New desktop did not start in ordinary chat");
-  if (document.querySelector(visibleTeam) || button("运行中心")) throw new Error("Team UI leaked into ordinary chat");
+  await until(() => document.querySelector(ordinary + " textarea") && space("普通对话")?.disabled === false &&
+    space("普通对话").getAttribute("aria-pressed") === "true", "New desktop did not start in ordinary chat");
+  if (document.querySelector(visibleTeam + ", .workbench-reports")) throw new Error("Team UI leaked into ordinary chat");
+  if (!button("运行中心")) throw new Error("Ordinary chat lost the global run center");
   button("对话模型").click();
   const pick = () => [...document.querySelectorAll(".composer-options .dropdown button")].find(item => item.textContent.includes("证据模拟"));
   await until(pick, "No ordinary model picker result");
@@ -184,7 +199,7 @@ if (!restart) {
   const teamEditor = () => document.querySelector(visibleTeam + " .team-draft textarea");
   if (teamEditor().value.includes("普通独立草稿")) throw new Error("Ordinary draft leaked into team");
   enterText(teamEditor(), "团队草稿专用-08");
-  space("对话").click();
+  space("普通对话").click();
   await until(() => editor()?.value === "普通独立草稿-08" && button("停止对话回复"), "Ordinary chat or draft was replaced on return");
   if (content(ordinary).includes("团队草稿专用-08") || content(ordinary).includes("后台任务标记")) throw new Error("Team data leaked into ordinary chat");
   window.labpilotVerifyDisconnect();
@@ -280,7 +295,7 @@ if (restart) {
   await menuAction("恢复会话");
   await until(() => !content(".team-chat-heading").includes("已归档"), "Restored conversation is still archived");
   await until(() => document.querySelector(visibleTeam + " .team-draft textarea")?.value === "重启保留的团队草稿-09", "Team draft did not restore after App restart");
-  space("对话").click();
+  space("普通对话").click();
   await until(() => document.querySelector(ordinary + " .composer textarea")?.value === "重启保留的普通草稿-09", "Ordinary draft did not restore after App restart");
   [...document.querySelectorAll(ordinary + " .clear-draft")][0].click();
   await until(() => document.querySelector(ordinary + " .composer textarea")?.value === "", "Clear did not remove the ordinary draft");
@@ -300,28 +315,28 @@ if (!restart) {
     content(".team-chat-heading").includes("运行中心 · Beta"), "Run-center selection did not reach its exact conversation");
   await until(() => document.querySelector(".team-transcript .team-stream"), "Run-center destination did not receive its live draft");
 }
-await opens("如何测试 CSV", "Beta 复核团队");
+await openCsv("复核项目", "Beta 复核团队");
 await checkedProject("复核项目", "demo-evidence", "CSV 样本");
 if (content(".team-transcript").includes("后台任务标记") || content(".team-transcript").includes("csv-checklist.txt")) throw new Error("Conversation was mixed between projects");
 await inspectGit("beta");
-await opens("如何测试 CSV", "Alpha 数据团队");
+await openCsv("示例项目", "Alpha 数据团队");
 await checkedProject("示例项目", "demo-review", "csv-checklist.txt");
 await inspectGit("alpha");
-await opens("新建会话");
+await opens("新建对话");
 await until(() => document.querySelector(ordinary + " .composer textarea") && !document.querySelector(visibleTeam), "New conversation did not open");
-await opens("如何测试 CSV", "Beta 复核团队");
+await openCsv("复核项目", "Beta 复核团队");
 await checkedProject("复核项目", "demo-evidence", "CSV 样本");
 await inspectGit("beta");
 await findInConversation();
 await modelNewConversation();
-await opens("如何测试 CSV", "Beta 复核团队");
+await openCsv("复核项目", "Beta 复核团队");
 await checkedProject("复核项目", "demo-evidence", "CSV 样本");
 await inspectGit("beta");
 await checkCommitHistory();
 if (!restart) {
   button("运行中心").click();
   await until(() => content(".desktop-run-list").includes("暂无正在运行"), "Both seeded runs must settle before starting the next test", 180);
-  [...document.querySelectorAll(".desktop-runs header button")].find(item => item.textContent === "返回会话").click();
+  button("关闭运行中心").click();
 }
 const researchQuestion = "NaN 训练损失如何核对？";
 const board = ".team-workflow-board";
@@ -365,9 +380,9 @@ const runWorkflow = async () => {
   const send = () => [...document.querySelectorAll(".team-compose button")].find(item => item.textContent === "运行研究工作流");
   await until(() => send() && !send().disabled, "Workflow send control was not ready");
   send().click();
-  await until(() => [...document.querySelectorAll(".team-turn-status button")].find(item => item.textContent === "打开当前任务"), "Current task summary absent");
+  await until(() => [...document.querySelectorAll(".team-turn-status button")].find(item => item.textContent === "本会话任务"), "Current task summary absent");
   if (document.querySelector(panel)) throw new Error("Sending a workflow opened its inspector automatically");
-  [...document.querySelectorAll(".team-turn-status button")].find(item => item.textContent === "打开当前任务").click();
+  [...document.querySelectorAll(".team-turn-status button")].find(item => item.textContent === "本会话任务").click();
   const pause = () => [...document.querySelectorAll(board + " button")].find(item => item.textContent === "暂停");
   await until(() => document.querySelector(board + ' [data-task-state="running"]')?.textContent.includes("比较模型基线") && pause(),
     "Second workflow step did not become active");
@@ -490,6 +505,11 @@ const researchOpen = async (configure) => {
 if (!restart) {
   await researchOpen(true);
   await researchOpen(false);
+  await until(() => document.querySelector(".team-case") && document.querySelectorAll(".team-role-card").length === 7,
+    "The seven-role template did not show its case and role cards");
+  await opens(researchQuestion);
+  await until(() => content(".team-chat-heading").includes(researchQuestion) && !document.querySelector(".team-case"),
+    "The free-form research discussion did not open");
   document.querySelector(".team-more-trigger[aria-expanded=false]")?.click();
   const skills = [...document.querySelectorAll(".team-skill-composer button")].find(item => item.textContent.includes("只读技能"));
   skills.click();
@@ -513,12 +533,12 @@ if (!restart) {
   await until(() => content(panel).includes("training-diagnostics.md"), "Research source was not shown");
   await runWorkflow();
   await quotedPeer();
-  await opens("如何测试 CSV", "Beta 复核团队");
+  await openCsv("复核项目", "Beta 复核团队");
   await checkedProject("复核项目", "demo-evidence", "CSV 样本");
   await menuAction("置顶");
   await renameConversation("复核 · 已整理");
   enterText(document.querySelector(visibleTeam + " .team-draft textarea"), "重启保留的团队草稿-09");
-  space("对话").click();
+  space("普通对话").click();
   await until(() => document.querySelector(ordinary + " .composer textarea"), "Ordinary draft test could not open dialogue");
   enterText(document.querySelector(ordinary + " .composer textarea"), "重启保留的普通草稿-09");
   space("团队").click();
