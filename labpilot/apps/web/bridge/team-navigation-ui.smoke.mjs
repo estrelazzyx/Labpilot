@@ -168,6 +168,23 @@ await runTeamBrowser({
       await click('.team-open-private[aria-label="私聊 数据审查"]');
     } else {
       assert.equal(await has(".team-heading-slot .team-chat-heading"), true);
+      const menu = '.team-session-menu > button[aria-label="会话菜单"]';
+      const editor = '.team-session-actions input[aria-label="会话标题"]';
+      await click(menu);
+      await key("Escape", "Escape", 27);
+      await until(ready(menu + '[aria-expanded="false"]:focus'), "Escape did not close the session menu");
+      await click(menu);
+      await click(".team-session-actions button:nth-last-child(3)");
+      await until(ready(editor + ":focus"), "Rename input did not receive focus");
+      await evaluate('document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, isComposing: true }))');
+      assert.equal(await has(editor + ":focus"), true);
+      await key("Escape", "Escape", 27);
+      await until(ready(menu + '[aria-expanded="false"]:focus'), "Cancelling rename did not return focus");
+      await click(menu);
+      await click(".team-draft textarea");
+      await until(ready(".team-draft textarea:focus"), "Outside click lost focus");
+      assert.equal(await has(".team-session-actions"), false);
+      assert.equal(await value(), groupDraft);
       assert.equal(await has(".team-conversation > .team-chat-heading"), false);
       assert.equal(await has(".team-member-picker[open] " + member.replace(".team-member-picker ", "")), true);
       assert.equal(await has(member + " .team-identity-avatar"), true);
