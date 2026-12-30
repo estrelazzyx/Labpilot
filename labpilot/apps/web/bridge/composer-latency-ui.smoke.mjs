@@ -63,7 +63,8 @@ try {
               const attachment = toolbar.querySelector("input[type=file]");
               const hit = element => {
                 const box = element.getBoundingClientRect();
-                return box.width > 0 && element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+                return box.width > 0 && [box.left + 3, box.x + box.width / 2, box.right - 3].every(x =>
+                  element.contains(document.elementFromPoint(x, box.y + box.height / 2)));
               };
               return toolbar.scrollWidth <= toolbar.clientWidth + 1 && hit(attachment) &&
                 [...toolbar.querySelectorAll(".option, .clear-draft, .send-button")].every(hit);
