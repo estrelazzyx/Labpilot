@@ -3,6 +3,8 @@ import { constants } from "node:fs";
 import { lstat, open, readdir, realpath } from "node:fs/promises";
 import { basename, join } from "node:path";
 
+const SESSION_LIMIT = 40;
+
 export function ordinarySessionDir(storage, project) {
   return join(storage, createHash("sha256").update(project).digest("hex"));
 }
@@ -45,12 +47,22 @@ export async function desktopIndex(storage, projectRegistry, store) {
     try {
       const directory = ordinarySessionDir(storage, project);
       if (await realpath(directory) !== directory) throw new Error("Invalid session directory");
-      const entries = (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isFile() && entry.name.endsWith(".jsonl"))
-        .sort((a, b) => b.name.localeCompare(a.name)).slice(0, 40);
-      for (const { name } of entries) {
+      const entries = (await readdir(directory, { withFileTypes: true })).filter(entry => entry.isFile() && entry.name.endsWith(".jsonl"));
+      // File names reflect creation time. Check metadata in batches before reading the most recent titles.
+      const candidates = [];
+      for (let i = 0; i < entries.length; i += SESSION_LIMIT) {
+        await Promise.all(entries.slice(i, i + SESSION_LIMIT).map(async ({ name }) => {
+          try {
+            const { path, info } = await checkedSession(storage, project, name);
+            candidates.push({ name, path, modified: info.mtimeMs });
+          } catch { /* Skip missing or invalid sessions. */ }
+        }));
+      }
+      candidates.sort((a, b) => b.modified - a.modified || b.name.localeCompare(a.name));
+      for (const { name, path, modified } of candidates) {
+        if (sessions.length === SESSION_LIMIT) break;
         try {
-          const { path, info } = await checkedSession(storage, project, name);
-          sessions.push({ kind: "session", project, session: name, title: await sessionTitle(path, "未命名会话"), modified: info.mtimeMs });
+          sessions.push({ kind: "session", project, session: name, title: await sessionTitle(path, "未命名会话"), modified });
         } catch { /* A removed or unreadable file cannot be navigated to. */ }
       }
     } catch { /* Empty projects do not have a session directory yet. */ }
