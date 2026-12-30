@@ -1,6 +1,6 @@
 import { MaterialRoutingSummary } from "./MaterialRoutingSummary";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, ChevronRight, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowUpRight, Check, ChevronRight, CircleAlert, CirclePause, CircleSlash, Inbox, X } from "lucide-react";
 import type { DesktopRun, DesktopView, RunFilter } from "./agent/desktop-wire";
 import type { ClientCommand } from "./agent/types";
 import { taskStatus, workflowStatus } from "./WorkflowBoard";
@@ -8,6 +8,9 @@ import type { ResearchWorkflow, WorkflowProgress } from "./agent/team-wire";
 import { TeamAvatar } from "./TeamIdentity";
 import "./run-progress.css";
 
+const updatedAt = new Intl.DateTimeFormat("zh-CN", {
+  month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
 const filters: Record<RunFilter, string> = { running: "正在运行", attention: "需处理", finished: "已结束" };
 
 export function RunCenter({ project, connected, busy, ordinaryBusy, request, onOpen, onClose, error }: {
@@ -75,23 +78,36 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
           aria-pressed={filter === key} onClick={() => setFilter(key)}>{filters[key]}</button>)}</nav>
         <div className="desktop-run-list">
           {!rows ? <p role="status">{connected ? "正在读取运行记录…" : "连接后可查看运行记录。"}</p>
-            : !rows.length ? <p>{filter === "attention" ? "暂无需处理的运行。" : filter === "running" ? "暂无正在运行的任务。" : "暂无已结束的运行。"}</p>
+            : !rows.length ? <p className="run-index-empty"><Inbox size={24} aria-hidden="true" />
+              {filter === "attention" ? "暂无需处理的运行。" : filter === "running" ? "暂无正在运行的任务。" : "暂无已结束的运行。"}</p>
             : <ul>{rows.map(run => {
               const location = run.view.project.split("/").filter(Boolean).at(-1) ?? "/";
               const localPreview = run.kind === "workflow" && project === run.view.project;
               const label = workflowStatus[run.status as ResearchWorkflow["status"]] ?? run.status;
-              return <li key={run.turn}><button type="button" aria-current={selected?.turn === run.turn ? "true" : undefined}
+              const Icon = run.status === "paused" ? CirclePause : run.status === "cancelled" ? CircleSlash
+                : filter === "attention" ? CircleAlert : filter === "running" ? Activity : Check;
+              const updated = new Date(run.updated);
+              return <li key={run.turn} data-status={run.status} data-filter={filter}>
+                <button type="button" aria-current={selected?.turn === run.turn ? "true" : undefined}
                 disabled={!connected || (!localPreview && (busy || (run.view.project !== project && ordinaryBusy)))}
                 onClick={() => localPreview ? setSelected(run) : onOpen(run.view, run.kind === "workflow" ? run.turn : undefined)}>
-                <span className="run-index-main">
-                  <strong>{run.title}</strong><small title={run.view.project}>{location} · {run.kind === "dialogue" ? "团队对话" : "研究工作流"}</small>
-                </span>
-                <span className="run-index-state">
-                  <strong>{label}{run.progress.total ? " · " + run.progress.done + "/" + run.progress.total : ""}</strong>
-                  <small>{run.role || (localPreview ? "查看任务进度" : "打开原会话")}</small>
-                </span>
-                <ChevronRight size={15} aria-hidden="true" />
-              </button></li>;
+                  <span className="run-index-state">
+                    <Icon size={15} aria-hidden="true" />
+                    <strong>{label}{run.progress.total ? " · " + run.progress.done + "/" + run.progress.total : ""}</strong>
+                    {Number.isFinite(updated.getTime()) && <time dateTime={updated.toISOString()} title={updated.toLocaleString("zh-CN")}>
+                      {updatedAt.format(updated)}
+                    </time>}
+                  </span>
+                  <span className="run-index-main">
+                    <strong title={run.title}>{run.title}</strong>
+                    <small title={run.view.project}>{location} · {run.kind === "dialogue" ? "团队对话" : "研究工作流"}
+                      {run.role && " · " + run.role}</small>
+                  </span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                  {filter === "running" && run.progress.total > 0 &&
+                    <progress aria-hidden="true" max={run.progress.total} value={run.progress.done} />}
+                </button>
+              </li>;
             })}</ul>}
         </div>
       </section>
