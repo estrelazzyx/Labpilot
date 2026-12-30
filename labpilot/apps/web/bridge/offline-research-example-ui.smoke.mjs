@@ -6,7 +6,7 @@ const captures = process.env.LABPILOT_REBUILT_CAPTURES;
 if (captures) await mkdir(captures, { recursive: true });
 let modelCalls = 0;
 await runTeamBrowser({
-  fixtureName: "offline-research-example", captures, emptyModels: true, observeSockets: true,
+  fixtureName: "offline-research-example", appearance: "system", captures, emptyModels: true, observeSockets: true,
   onModel() { modelCalls++; assert.fail("The offline example must not call a model"); },
   async exercise({ cdp, evaluate, click, capture, until }) {
     const exists = selector => evaluate("Boolean(document.querySelector(" + JSON.stringify(selector) + "))");
@@ -23,6 +23,11 @@ await runTeamBrowser({
     await evaluate("window.__labpilotTestSockets.disconnect()");
     assert.equal(await evaluate("navigator.onLine"), false);
     await click(trigger);
+    await until(() => exists(demo + " .material-claims"), "Example did not open");
+    await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await until(() => exists(trigger + ":focus"), "Esc did not restore focus to the offline example entry");
+    await click(trigger);
     await until(() => exists(demo + " .material-claims"), "Example did not open while offline");
     assert.match(await content(demo), /预置示例/);
     assert.match(await content(demo + ' [data-assessment="conflict"]'), /与原文冲突.*实际为 90%.*分母.*200/);
@@ -35,7 +40,18 @@ await runTeamBrowser({
     }
     await capture("02-离线原文核对");
     await cdp("Emulation.setDeviceMetricsOverride", { width: 760, height: 568, deviceScaleFactor: 1, mobile: false });
+    await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+    await until(() => exists('html[data-theme="dark"]'), "Dark theme did not apply");
     await capture("03-离线窄窗");
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 700, height: 520, deviceScaleFactor: 1, mobile: false });
+    assert.equal(await evaluate(`(() => {
+      const dialog = document.querySelector(".offline-research-example");
+      const body = dialog.querySelector(".handoff-body");
+      return body.scrollWidth <= body.clientWidth + 1 && [...dialog.querySelectorAll("footer button")].every(button => {
+        const box = button.getBoundingClientRect();
+        return box.bottom <= innerHeight && button.contains(document.elementFromPoint(box.left + 8, box.bottom - 5));
+      });
+    })()`), true);
     await click(demo + " .handoff-primary");
     await until(() => exists(".first-model-setup[open]"), "Example did not return to model setup");
     assert.equal(await exists(demo), false);
