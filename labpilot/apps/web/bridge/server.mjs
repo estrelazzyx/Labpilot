@@ -449,6 +449,9 @@ async function connectWorkspace(socket) {
     return locations;
   };
   const sessionPath = async view => view?.kind === "session" ? (await checkedSession(storage, view.project, view.session)).path : undefined;
+  const findInterruptedRun = async view => (await runs.list()).findLast(({ key, value }) =>
+    value.project === view.project && (value.boot !== boot || !activeOrdinary.has(key)) &&
+    (view.kind === "session" ? value.session === view.session : value.viewKind === view.kind));
   const selectDesktop = async (target, policy) => {
     const sameProject = target.project === project;
     const sameProcess = sameProject && (spaceOf(target) === "team" || target === desktopDialogue);
@@ -456,6 +459,7 @@ async function connectWorkspace(socket) {
     const locations = sameProject ? { dialogue: desktopDialogue, team: desktopTeam } : await remembered(target.project);
     const nextDialogue = spaceOf(target) === "dialogue" ? target : locations.dialogue;
     const nextSession = sameProcess ? currentSession : await sessionPath(nextDialogue);
+    const previousRun = socket.isRetained && !sameProcess && nextSession ? await findInterruptedRun(nextDialogue) : undefined;
     await persistDesktopLocation(target, true);
     desktopView = target;
     desktopDialogue = nextDialogue;
@@ -467,7 +471,8 @@ async function connectWorkspace(socket) {
     await terminal?.dispose();
     terminal = undefined;
     project = target.project;
-    interruptedRecord = undefined;
+    interruptedRecord = previousRun?.value;
+    interrupted = Boolean(interruptedRecord);
     currentSession = nextSession;
     library = null;
     permission = "read-only";
@@ -506,10 +511,7 @@ async function connectWorkspace(socket) {
               desktopTeam = spaceOf(saved) === "team" ? saved : prior.team;
               currentSession = await sessionPath(desktopDialogue);
               if (socket.isRetained) {
-                const unfinished = (await runs.list()).filter(item => item.value.project === project &&
-                  (item.value.boot !== boot || !activeOrdinary.has(item.key)));
-                const found = unfinished.findLast(item => currentSession ? item.value.session === currentSession.split("/").at(-1)
-                  : item.value.viewKind === desktopDialogue.kind);
+                const found = await findInterruptedRun(desktopDialogue);
                 if (found) {
                   interrupted = true;
                   interruptedRecord = found.value;
