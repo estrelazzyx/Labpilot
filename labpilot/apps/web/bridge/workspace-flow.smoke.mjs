@@ -633,6 +633,14 @@ try {
 
   const spacesStarted = performance.now();
   const prompt = (client, message, submission = randomUUID()) => client.request("prompt", { message, submission });
+  const reconnectWorkspace = async (client, resume, interrupted) => {
+    const closed = once(client.ws, "close");
+    client.ws.terminate();
+    await closed;
+    const joined = await connect(resume);
+    assert.equal(joined.messages.find(message => message.kind === "ready").payload.interrupted, interrupted);
+    return joined;
+  };
   const interruptOrdinary = async (client, resume, prefix) => {
     const since = client.messages.length;
     await prompt(client, "SPACE-" + prefix);
@@ -678,18 +686,26 @@ try {
     assert.equal((await same.request("get_messages")).interrupted?.text, target === home ? "DIALOGUE-FIRST" : undefined);
   }
   // A failed first reply can leave a real session file. Opening another draft must not reopen it on startup.
+  same = await reconnectWorkspace(same, draftResume, true);
   await same.request("set_model", { provider: b.provider, modelId: b.id });
   const draftFailure = same.messages.length;
   await prompt(same, "SPACE-DIALOGUE-DRAFT-FAIL");
   await same.wait(message => message.kind === "event" && message.payload.assistantMessageEvent?.delta === "DIALOGUE-DRAFT-FAIL", "draft provider failure", draftFailure);
+  same = await reconnectWorkspace(same, draftResume, false);
+  const duringRetry = await same.request("get_messages");
+  assert.equal(duringRetry.live.text, "DIALOGUE-DRAFT-FAIL");
+  assert.equal(duringRetry.interrupted, undefined);
   splitReplies.get("draftFail").disconnect();
-  await same.wait(message => message.kind === "event" && message.payload.type === "agent_settled", "failed first reply", draftFailure);
+  await same.wait(message => message.kind === "event" && message.payload.type === "agent_settled", "failed first reply");
+  same = await reconnectWorkspace(same, draftResume, true);
   const failedSession = (await same.request("get_state")).sessionFile.split("/").at(-1);
   await same.request("desktop_visit", { view: { kind: "session", project: home, session: failedSession } });
   assert.equal((await same.request("get_messages")).interrupted?.text, "DIALOGUE-DRAFT-FAIL");
   const newDraft = same.messages.length;
   await same.request("desktop_open", { view: { kind: "draft", project: home } });
   await same.wait(message => message.kind === "ready", "fresh draft", newDraft);
+  same = await reconnectWorkspace(same, draftResume, false);
+  assert.deepEqual((await same.request("get_messages")).messages, []);
   const draftKey = ["dialogue", home, ""];
   await same.request("desktop_draft_put", { key: draftKey, text: "未发送的新草稿" });
   same.ws.terminate();
@@ -811,7 +827,7 @@ try {
   await back.request("desktop_draft_get", { key: teamDraft, privateDraft: true }, false);
   await back.request("desktop_draft_get", { key: ["team", other, alphaTeam.id, privateChat.id], privateDraft: true }, false);
   await back.request("desktop_draft_get", { key: ["dialogue", other, ""] }, false);
-  const cold = await interruptOrdinary(back, continuity, "DIALOGUE-COLD-09");
+  let cold = await interruptOrdinary(back, continuity, "DIALOGUE-COLD-09");
   const coldReady = (await cold.wait(message => message.kind === "ready", "cold interruption")).payload;
   assert.equal(coldReady.interrupted, true);
   assert.deepEqual(coldReady.desktopDialogue, ordinaryView);
@@ -844,6 +860,16 @@ try {
     ...privateDraft, text: "", explicitEvidence: false, keepEvidencePrivate: false,
   });
   console.log("Scoped private draft survived a cold Bridge restart; legacy read and overwrite guarded");
+  await cold.request("set_model", { provider: a.provider, modelId: a.id });
+  const callsBeforeRetry = calls.length;
+  const retrySubmission = randomUUID();
+  since = cold.messages.length;
+  await prompt(cold, question, retrySubmission);
+  await cold.wait(message => message.kind === "event" && message.payload.type === "agent_settled", "retry completed", since);
+  cold = await reconnectWorkspace(cold, continuity, false);
+  await prompt(cold, question, retrySubmission);
+  assert.equal((await cold.request("get_messages")).interrupted, undefined);
+  assert.equal(calls.length, callsBeforeRetry + 1);
   assert.equal(splitReplies.size, 8);
   assert.ok([...splitAttempts.values()].every(count => count === 1));
   const terminalLease = randomUUID();

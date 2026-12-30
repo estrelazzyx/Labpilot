@@ -162,14 +162,20 @@ class RetainedSocket extends EventEmitter {
     socket.send(message);
   }
 
+  updateReady(fields) {
+    if (!this.ready) return;
+    const ready = JSON.parse(this.ready);
+    Object.assign(ready.payload, fields);
+    this.ready = JSON.stringify(ready);
+  }
+
   send(message) {
     const { kind, payload } = JSON.parse(message);
     if (kind === "ready") this.ready = message;
-    if (kind === "event" && payload.type === "desktop_view" && this.ready) {
-      const previous = JSON.parse(this.ready);
-      this.ready = JSON.stringify({ ...previous, payload: { ...previous.payload,
+    if (kind === "event" && payload.type === "desktop_view") {
+      this.updateReady({
         desktopView: payload.desktopView, desktopDialogue: payload.desktopDialogue, desktopTeam: payload.desktopTeam,
-      } });
+      });
     }
     if (kind === "response") {
       const target = this.pending.get(payload.id);

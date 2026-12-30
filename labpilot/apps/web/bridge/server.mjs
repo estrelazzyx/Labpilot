@@ -404,6 +404,7 @@ async function connectWorkspace(socket) {
                 checkpoint();
                 runRecord.failed = true;
                 interruptedRecord = runRecord;
+                socket.updateReady({ interrupted: true });
               }
               partial = undefined;
             }
@@ -902,6 +903,7 @@ async function connectWorkspace(socket) {
             }
             runKey = key;
             runRecord = record;
+            if (interruptedRecord) socket.updateReady({ interrupted: false });
             interruptedRecord = undefined;
             submissions.set(command.submission, { rpcId: command.id });
             if (submissions.size > 128) submissions.delete(submissions.keys().next().value);
