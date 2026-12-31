@@ -4,7 +4,7 @@ import {
   Bot,
   Check,
   ChevronDown,
-  ChevronRight,
+  ChartColumn,
   KeyRound,
   MonitorCog,
   Palette,
@@ -159,6 +159,8 @@ export function SettingsWorkspace({
   }, [restoreFocusTo]);
 
   const [section, setSection] = useState<Section>(initialSection);
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { panel.current?.scrollTo(0, 0); }, [section]);
   const [selectedProvider, setSelectedProvider] = useState<string | "new">(settings?.providers[0]?.id ?? "new");
   const selected = settings?.providers.find(provider => provider.id === selectedProvider);
   const [draftOverride, setDraftOverride] = useState<ModelProviderDraft | null>(null);
@@ -202,8 +204,7 @@ export function SettingsWorkspace({
       }
     }}>
     <div className="settings-shell">
-    <aside className="settings-sidebar">
-      <div className="settings-window-controls"><i /><i /><i /></div>
+    <aside className="settings-sidebar" aria-label="设置导航">
       <button className="settings-back" ref={backButton} onClick={onClose}><ArrowLeft size={18} /> {backLabel}</button>
       <div className="settings-group-label">基础设置</div>
       <SettingsNav icon={<KeyRound size={17} />} label="账号" active={section === "accounts"} onClick={() => setSection("accounts")} />
@@ -215,10 +216,10 @@ export function SettingsWorkspace({
       <SettingsNav icon={<MonitorCog size={17} />} label="命令" active={section === "commands"} onClick={() => setSection("commands")} />
       <SettingsNav icon={<Bot size={17} />} label="子代理" active={section === "subagents"} onClick={() => setSection("subagents")} />
       <div className="settings-group-label">数据与统计</div>
-      <SettingsNav icon={<RefreshCw size={17} />} label="使用统计" active={section === "usage"} onClick={() => setSection("usage")} />
+      <SettingsNav icon={<ChartColumn size={17} />} label="使用统计" active={section === "usage"} onClick={() => setSection("usage")} />
       <button type="button" className="settings-account" aria-label="打开账号设置" onClick={() => setSection("accounts")}><span className="settings-avatar">L</span><span><strong>LabPilot 助手</strong><small>共享工作区</small></span></button>
     </aside>
-    <main className="settings-main">
+    <main className="settings-main" ref={panel}>
       {section === "accounts" && <header className="settings-heading"><h1>账号</h1><p>管理当前共享工作区的模型供应商账号。</p></header>}
       {providerAccounts ? <div hidden={section !== "accounts"}><ProviderAccounts {...providerAccounts} connected={connected} /></div> : section === "accounts" && <div className="list-empty">当前工作区尚未启用供应商账号管理。</div>}
       {section === "models" && <ModelSettingsPage settings={settings} selectedProvider={selectedProvider} draft={draft} selected={selectedRef} busy={busy} error={error} onSelect={selectProvider} onUpdate={updateDraft} onUpdateModel={updateModel} onSave={() => onSaveProvider(draft)} onDelete={() => selectedRef && onDeleteProvider(selectedRef.id)} onRefresh={onRefreshSettings} />}
@@ -235,7 +236,7 @@ export function SettingsWorkspace({
 }
 
 function SettingsNav({ icon, label, active, onClick }: { icon: React.ReactNode; label: string; active: boolean; onClick: () => void }) {
-  return <button className={`settings-nav ${active ? "active" : ""}`} onClick={onClick}>{icon}<span>{label}</span><ChevronRight size={14} /></button>;
+  return <button className={`settings-nav ${active ? "active" : ""}`} aria-current={active ? "page" : undefined} onClick={onClick}>{icon}<span>{label}</span></button>;
 }
 
 function ModelSettingsPage({ settings, selectedProvider, draft, selected, busy, error, onSelect, onUpdate, onUpdateModel, onSave, onDelete, onRefresh }: {
