@@ -71,7 +71,7 @@ import type { PrivateDraftCache } from "./agent/use-private-draft";
 import type { DesktopGroup, DesktopLocations, DesktopSpace, DesktopView, DialogueHandoffResult, DeliverableDetail } from "./agent/desktop-wire";
 import { TeamWorkspace } from "./TeamWorkspace";
 import { decodeKnowledgeQuestion, stripUnknownCitations, type KnowledgeLibrary, type KnowledgeSource } from "./agent/knowledge-wire";
-import { ResearchLandscape, ResearchStarters } from "./ResearchStart";
+import { RecentConversations, ResearchLandscape, ResearchStarters } from "./ResearchStart";
 import "./styles.css";
 import "./workspace-layout.css";
 import "./desktop-workspace.css";
@@ -99,7 +99,7 @@ export default function App() {
   const desktop = Boolean(window.labpilotDesktop);
   const appearance = useAppearance();
   const [desktopGroups, setDesktopGroups] = useState<DesktopGroup[]>([]);
-  const [palette, setPalette] = useState(false);
+  const [palette, setPalette] = useState<false | "all" | "conversation">(false);
   const [desktopRoute, setDesktopRoute] = useState<DesktopView>();
   const [desktopRouteEpoch, setDesktopRouteEpoch] = useState(0);
   const [navigating, setNavigating] = useState(false);
@@ -814,9 +814,9 @@ export default function App() {
       }
     });
   }, []);
-  const openPalette = useCallback(() => {
-    paletteReturn.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setPalette(true);
+  const openPalette = useCallback((category: "all" | "conversation" = "all", trigger?: HTMLElement) => {
+    paletteReturn.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setPalette(category);
     refreshDesktop();
   }, [refreshDesktop]);
   useEffect(() => {
@@ -875,12 +875,12 @@ export default function App() {
         ? { project: target.project, teamId: target.teamId, chatId: target.chatId, turn: workflowTurn } : undefined);
       setShowRunCenter(false);
       if (target.kind === "draft") setPalette(false);
-      else closePalette();
+      else if (palette) closePalette();
     } catch (failure) {
       focusNewDraft.current = false;
       navigationLock.current = false;
       setNavigating(false);
-      closePalette();
+      if (palette) closePalette();
       setError((failure as Error).message);
     }
   };
@@ -1029,7 +1029,7 @@ export default function App() {
         <button type="button" aria-label="团队" title="团队" aria-pressed={showTeams} disabled={!connected || navigating}
           onClick={() => void selectDesktopSpace("team")}><Users size={17} /><span>团队</span></button>
         <button ref={paletteTrigger} type="button" className="workbench-search" aria-label="搜索会话、团队或命令"
-          title={"搜索 · " + DEFAULT_APP_KEYBINDINGS.commandPalette.label} onClick={openPalette}>
+          title={"搜索 · " + DEFAULT_APP_KEYBINDINGS.commandPalette.label} onClick={() => openPalette()}>
           <Search size={16} /><span>搜索</span><kbd>{DEFAULT_APP_KEYBINDINGS.commandPalette.label}</kbd>
         </button>
       </nav>}
@@ -1150,7 +1150,7 @@ export default function App() {
               {hasSavedProvider ? <><Settings2 size={16} /> 检查模型设置</> : <><Plus size={16} /> 添加第一个模型</>}
             </button>{modelSettings !== null && !hasSavedProvider && <button ref={offlineExampleTrigger} className="offline-example-trigger"
               type="button" onClick={() => setShowOfflineExample(true)}>试用示例 · 无需配置</button>}</div></> :
-            <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或用项目资料核对结论。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
+            <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或选择一项任务开始。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
         </div> : <div className="message-list">{messages.map(message =>
           message.role === "user" && message.images?.length ?
             <div key={message.id} className="message user"><div className="user-bubble">
@@ -1220,6 +1220,9 @@ export default function App() {
           ? <ResearchStarters onChoose={text => { editInput(text); inputRef.current?.focus(); }} />
           : <div className="composer-hint">{sending ? "正在提交…" : hasConfiguredModel ? "Enter 发送 · Shift + Enter 换行" : models.length ? "选择模型后开始对话" :
           needsFirstModel && messages.length === 0 ? null : <button onClick={openSettings}>尚未配置模型 · 打开模型设置</button>}</div>}
+        {launchTask && !composerDocked && hasConfiguredModel && currentGroup && <RecentConversations group={currentGroup}
+          disabled={!connected || navigating || sending || !!state?.isStreaming || attachments.reading}
+          onNavigate={activateDesktop} onBrowse={trigger => openPalette("conversation", trigger)} />}
       </footer>
       </div>
       {desktop && showTerminal && !showRunCenter && !library && <div className="desktop-terminal-dock" data-collapsed={terminalCollapsed}>
@@ -1248,7 +1251,7 @@ export default function App() {
 
     {projectWorkOpen && desktop && <ProjectWork key={project} project={project} connected={connected}
       request={teamRequest} onClose={closeProjectWork} onOpen={openDelivery} />}
-    {palette && desktop && <CommandPalette groups={desktopGroups} project={project} reports={showTeams} onClose={closePalette} onAction={activateDesktop}
+    {palette && desktop && <CommandPalette initialCategory={palette} groups={desktopGroups} project={project} reports={showTeams} onClose={closePalette} onAction={activateDesktop}
       busy={!connected || navigating || !!state?.isStreaming} />}
     {showOfflineExample && <OfflineResearchExample onClose={() => {
       setShowOfflineExample(false); requestAnimationFrame(() => offlineExampleTrigger.current?.focus());
