@@ -1,9 +1,31 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, parse } from "node:path";
 import test from "node:test";
+import { desktopIndex, ordinarySessionDir } from "./desktop-navigation.mjs";
 import { browseDirectories } from "./project-files.mjs";
+
+test("desktop session index keeps the 40 most recently modified conversations, including reopened old files", async t => {
+  const storage = await realpath(await mkdtemp(join(tmpdir(), "desktop-sessions-")));
+  t.after(() => rm(storage, { recursive: true, force: true }));
+  const project = join(storage, "project");
+  const directory = ordinarySessionDir(storage, project);
+  await mkdir(project);
+  await mkdir(directory);
+  const names = Array.from({ length: 41 }, (_, index) => String(index).padStart(2, "0") + ".jsonl");
+  const start = 1_700_000_000;
+  for (const [index, name] of names.entries()) {
+    const path = join(directory, name);
+    await writeFile(path, JSON.stringify({ type: "session_info", name: "Session " + index }) + "\n");
+    await utimes(path, start + index, start + index);
+  }
+  await utimes(join(directory, names[0]), start + 60, start + 60);
+  const [group] = await desktopIndex(storage, new Set([project]), { list: () => [], desktopChats: () => [] });
+  assert.equal(group.entries.length, 40);
+  assert.equal(group.entries[0].title, "Session 0");
+  assert.deepEqual(group.entries.map(entry => entry.session), [names[0], ...names.slice(2).reverse()]);
+});
 
 test("lists sorted directories and directory links, excludes files and hidden children", async t => {
   const root = await mkdtemp(join(tmpdir(), "project-browser-"));
