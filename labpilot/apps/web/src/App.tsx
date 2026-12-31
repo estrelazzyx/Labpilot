@@ -1095,10 +1095,16 @@ export default function App() {
             </button>{modelSettings !== null && !hasSavedProvider && <button ref={offlineExampleTrigger} className="offline-example-trigger"
               type="button" onClick={() => setShowOfflineExample(true)}>试用示例 · 无需配置</button>}</div></> :
             <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或用项目资料核对结论。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
-        </div> : <div className="message-list">{messages.map(message => <MessageView key={message.id} message={message} compact={desktop} onInspect={() => openInspector("context")}
-          workflowReceipt={message.dialogueHandoffRef ? workflowReceipts.get(message.dialogueHandoffRef) : undefined}
-          onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
-          onHandoff={desktop && connected && !library && !state?.isStreaming && !navigating && message.dialogueHandoffRef ? setHandoffSource : undefined} />)}</div>}
+        </div> : <div className="message-list">{messages.map(message =>
+          message.role === "user" && message.images?.length ?
+            <div key={message.id} className="message user"><div className="user-bubble">
+              {message.text}
+              <ChatImages images={message.images} />
+            </div></div> :
+            <MessageView key={message.id} message={message} compact={desktop} onInspect={() => openInspector("context")}
+              workflowReceipt={message.dialogueHandoffRef ? workflowReceipts.get(message.dialogueHandoffRef) : undefined}
+              onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
+              onHandoff={desktop && connected && !library && !state?.isStreaming && !navigating && message.dialogueHandoffRef ? setHandoffSource : undefined} />)}</div>}
       </section>
       <footer className="composer-area" inert={desktop && navigating} aria-busy={desktop && navigating}>
         {(showLatest || reconnecting || state?.isStreaming) && <div className="dialogue-live">
@@ -1243,10 +1249,7 @@ function MessageView({ message, compact, onInspect, onHandoff, workflowReceipt, 
     observer.observe(element);
     return () => observer.disconnect();
   }, [foldable, message.text]);
-  if (message.role === "user") return <div className="message user"><div className="user-bubble">
-    {message.text}
-    {!!message.images?.length && <ChatImages images={message.images} />}
-  </div></div>;
+  if (message.role === "user") return <div className="message user"><div className="user-bubble">{message.text}</div></div>;
   if (message.role === "thinking") return <details className="thinking"><summary>Thinking</summary><p>{message.text}</p></details>;
   if (message.role === "tool") return <button className={`tool-card ${message.error ? "failed" : ""}`} onClick={onInspect}><div><SquareTerminal size={15} /><strong>{message.toolName || "Tool result"}</strong><span>{message.error ? "failed" : message.done ? "completed" : "running"}</span></div><pre>{message.status || message.text || (message.done ? "无输出" : "Waiting for output…")}</pre></button>;
   const text = message.sources ? stripUnknownCitations(message.text, message.sources.length) : message.text;
