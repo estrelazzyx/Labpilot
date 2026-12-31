@@ -125,10 +125,14 @@ await runTeamBrowser({
       await capture("02-failed-blocked");
       await click(".desktop-runs > header button");
       assert.equal(await value(groupDraft), "群聊草稿保持不变");
+      const triggerX = () => evaluate('document.querySelector(".desktop-run-trigger").getBoundingClientRect().right');
+      await until(ready(".team-report-trigger"), "Team reports did not load");
+      const teamPosition = await triggerX();
 
       await click('.desktop-spaces button:first-child');
       await until(ready(".desktop-dialogue-surface:not([hidden]) .composer textarea"), "Ordinary chat did not open");
       await input(ordinaryDraft, "普通对话草稿保持不变");
+      assert.ok(Math.abs(await triggerX() - teamPosition) <= 1, "Team reports displaced the Run Center button");
       await size(760, 568);
       await click(trigger);
       await until(ready('.desktop-runs nav button:nth-child(2)'), "Run Center not accessible from ordinary chat");
