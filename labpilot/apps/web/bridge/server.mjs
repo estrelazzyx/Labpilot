@@ -25,6 +25,7 @@ import { Companion } from "./companion.mjs";
 import { desktopContinuity } from "./desktop-continuity.mjs";
 import { DesktopLocalStore } from "./desktop-local-store.mjs";
 import { emptyPrivateDraft, hasPrivateDraft, isPrivateDraft } from "../src/agent/private-draft-wire.ts";
+import { MAX_COMMAND_BYTES } from "../src/agent/bridge-wire.ts";
 import { decodeKnowledgeQuestion } from "../src/agent/knowledge-wire.ts";
 import {
   acceptsWebSocketRequest,
@@ -226,7 +227,7 @@ const http = createServer(async (request, response) => {
   }
 });
 
-const wss = new WebSocketServer({ server: http, path: "/ws", maxPayload: 2 * 1024 * 1024,
+const wss = new WebSocketServer({ server: http, path: "/ws", maxPayload: MAX_COMMAND_BYTES,
   verifyClient: ({ origin, req }) => {
     if (desktop) {
       const authority = `127.0.0.1:${req.socket.localPort}`;
