@@ -61,7 +61,11 @@ for phase in "${phases[@]}"; do
   rm -f "$state/quit" "$state/LabPilot.png" "$state/Palette.png" "$state/Narrow.png" "$state/RunCenter.png" "$state/Dialogue.png" "$state/DialogueNarrow.png" "$state/"{window-evidence.json,service-evidence.json,window-error.log}
   if [[ $phase == restart ]]; then touch "$state/restart"; fi
   open -n "$app" --args --verify --state-dir "$state"
-  for attempt in $(seq 1 215); do
+  # The workspace run covers both projects, eight discussion replies, the review cycle
+  # and two streaming scroll checks. Allow the native launch to finish under load.
+  checks=215
+  if [[ $mode == workspace ]]; then checks=520; fi
+  for attempt in $(seq 1 "$checks"); do
     app_pid=$(LC_ALL=C ps -ax -o pid=,command= | LC_ALL=C awk -v app="$app/Contents/MacOS/LabPilot" -v arg="$state"       'index($0, app) && index($0, arg) && $2 !~ /awk/ && !pid { pid=$1 } END { if (pid) print pid }')
     if [[ -n "$app_pid" && -s "$state/window-evidence.json" && -s "$state/service-evidence.json" ]]; then break; fi
     if [[ -s "$state/window-error.log" ]]; then break; fi

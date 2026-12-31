@@ -52,6 +52,10 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
       const rows = teamDb.prepare("SELECT team, chat FROM installed_team_templates WHERE project=? AND template=?")
         .all(view.project, "deep-learning-lab-v2");
       assert.equal(rows.length, 1);
+      const structured = teamDb.prepare("SELECT team FROM installed_team_templates WHERE project=? AND template=?")
+        .all(view.project, "deep-learning-roles-v1");
+      assert.equal(structured.length, 1);
+      assert.equal(teamDb.prepare("SELECT count(*) AS count FROM chats WHERE team=?").get(structured[0].team).count, 1);
       assert.equal(teamDb.prepare("SELECT count(*) AS count FROM chats WHERE team=?").get(rows[0].team).count, 1);
       const { data } = teamDb.prepare("SELECT data FROM team_workflows WHERE chat=?").get(rows[0].chat);
       const workflow = JSON.parse(data);
@@ -351,6 +355,15 @@ export async function verifyServices({ bridgeOrigin, bridgeToken, apiOrigin, api
     await wait(message => message.kind === "event" && message.payload.type === "agent_settled");
     const seeded = await request("get_state");
     await request("desktop_visit", { view: { kind: "session", project: second, session: seeded.sessionFile.split("/").at(-1) } });
+    // Current templates produce structured role cards. Seed the supported discussion
+    // template separately so we can also exercise free-form peer replies and streaming.
+    const { researchPack } = await request("team_list", { scope: second });
+    const discussionTeam = await request("team_install_template", {
+      scope: second, templateId: "deep-learning-lab-v2",
+      models: researchPack.roles.map(({ id }) => ({ role: id, model: ["papers", "model-design"].includes(id) ? evidence : review })),
+    });
+    await request("team_chat_label", { scope: second, teamId: discussionTeam.team.id, chatId: discussionTeam.chat.id,
+      operation: "rename", value: "NaN 训练损失如何核对？" });
     const beta = await request("team_save", { scope: second, teamId: null, config: draft("Beta 复核团队", evidence, review) });
     const betaChat = await request("team_new_chat", { scope: second, teamId: beta.id, role: "main" });
     const betaScope = { scope: second, teamId: beta.id, chatId: betaChat.id };

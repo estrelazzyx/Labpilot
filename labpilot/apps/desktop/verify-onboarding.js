@@ -20,8 +20,11 @@ const setup = () => document.querySelector(".first-model-setup[open]");
 const ordinary = () => document.querySelector(".desktop-dialogue-surface:not([hidden])");
 const model = () => document.querySelector('button[aria-label="对话模型"]');
 const assertOrdinary = () => {
-  if (!ordinary() || document.querySelector(".desktop-team-surface:not([hidden]), .desktop-run-trigger")) {
+  if (!ordinary() || document.querySelector(".desktop-team-surface:not([hidden]), .workbench-reports")) {
     throw new Error("Team controls appeared in ordinary chat");
+  }
+  if (!document.querySelector('.desktop-spaces button[aria-label="普通对话"][aria-pressed=true]')) {
+    throw new Error("Ordinary chat is not the selected workspace");
   }
 };
 const submit = async prompt => {
