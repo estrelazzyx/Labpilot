@@ -1,5 +1,6 @@
 import type { BridgeMessage, ClientCommand, ExtensionUIResponse, ModelInfo, RpcEvent, RpcMessage, RpcResponse, RpcState, ThinkingLevel } from "./types";
 
+import { encodeCommand } from "./bridge-wire";
 import { decodeKnowledgeQuestion, type KnowledgeSource } from "./knowledge-wire";
 import type { AppearanceMode, ReadingPreferences } from "./appearance";
 
@@ -86,7 +87,7 @@ export class AgentBridge {
   send(command: ClientCommand): string {
     const id = String(this.nextId++);
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) throw new Error("Agent bridge is offline.");
-    this.socket.send(JSON.stringify({ ...command, id }));
+    this.socket.send(encodeCommand({ ...command, id }));
     return id;
   }
 

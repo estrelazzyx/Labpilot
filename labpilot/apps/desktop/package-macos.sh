@@ -57,7 +57,7 @@ cp "$node" "$resources/node/bin/node"
 cp "$repo/LICENSE" "$resources/Pi-LICENSE"
 cp -R "$repo/labpilot/services/api/app" "$resources/api/"
 find "$resources/api" -name '__pycache__' -type d -prune -exec rm -rf {} +
-cp "$web/src/agent/"{knowledge-wire,evidence-wire,private-draft-wire}.ts "$resources/labpilot/apps/web/src/agent/"
+cp "$web/src/agent/"{knowledge-wire,evidence-wire,private-draft-wire,bridge-wire}.ts "$resources/labpilot/apps/web/src/agent/"
 cp -R "$web/bridge/research-pack" "$resources/labpilot/apps/web/bridge/"
 mkdir -p "$resources/labpilot/apps/web/bridge/material-benchmark"
 for file in benchmark.mjs local-benchmark.mjs routing.mjs; do
