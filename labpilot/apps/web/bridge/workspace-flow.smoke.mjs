@@ -769,6 +769,15 @@ try {
   const recoveredNormal = await cold.request("get_messages");
   assert.equal(recoveredNormal.live, undefined);
   assert.equal(recoveredNormal.interrupted?.text, "DIALOGUE-COLD-09");
+  since = cold.messages.length;
+  await cold.request("desktop_space", { space: "dialogue", project: other });
+  await cold.wait(message => message.kind === "ready" && message.payload.project === other, "other project after interruption", since);
+  assert.equal((await cold.request("get_messages")).interrupted, undefined);
+  since = cold.messages.length;
+  assert.deepEqual(await cold.request("desktop_space", { space: "dialogue", project: home }), ordinaryView);
+  const returned = await cold.wait(message => message.kind === "ready" && message.payload.project === home, "return to interrupted session", since);
+  assert.equal((await cold.request("get_messages")).interrupted?.text, "DIALOGUE-COLD-09");
+  assert.equal(returned.payload.interrupted, true);
   assert.equal(await cold.request("desktop_draft_get", { key: dialogueDraft }), "未发送：普通草稿");
   assert.equal(await cold.request("desktop_draft_get", { key: teamDraft }), "未发送：团队草稿");
   await cold.request("desktop_draft_put", { key: teamDraft, text: "" });
