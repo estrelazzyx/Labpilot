@@ -88,13 +88,18 @@ if (stage === "narrow") {
   const sample = await verifyState("NARROW-011");
   const composer = document.querySelector(".desktop-dialogue-surface .composer textarea");
   const box = composer.getBoundingClientRect();
-  const setup = document.querySelector(".first-model-trigger");
-  const option = setup.getBoundingClientRect();
   if (document.documentElement.scrollWidth > innerWidth + 1 || !composer.contains(document.elementFromPoint(box.left + 12, box.top + 12))) {
     throw new Error("Dock covered the ordinary composer or introduced horizontal overflow");
   }
-  if (!setup.contains(document.elementFromPoint(option.left + option.width / 2, option.bottom - 4))) {
-    throw new Error("Dock obscured the first-model entry point");
+  for (const selector of [".first-model-trigger", ".offline-example-trigger"]) {
+    const action = document.querySelector(selector);
+    if (!action) throw new Error("Missing launch action: " + selector);
+    const option = action.getBoundingClientRect();
+    for (const y of [option.top + 4, option.bottom - 4]) {
+      if (!action.contains(document.elementFromPoint(option.left + option.width / 2, y))) {
+        throw new Error("Dock obscured a launch action: " + selector);
+      }
+    }
   }
   await run("printf 'SIZE-011 '; stty size", "SIZE-011 ");
   await until(() => /SIZE-011 \d+ \d+/.test(terminalText()), "stty did not report the terminal dimensions");

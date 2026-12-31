@@ -347,6 +347,10 @@
   content: "";
   flex: 0.85 1 0;
 }
+/* Reserve space for the launch actions before sharing spare height with the spacer. */
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .chat-scroll {
+  flex-basis: auto;
+}
 [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat {
   width: 100%;
   margin-block: auto 0;
