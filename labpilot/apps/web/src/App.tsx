@@ -82,6 +82,10 @@ import "./workbench-surfaces.css";
 import "./team-navigation.css";
 import "./mac-workbench.css";
 
+const desktopTools = [["context", "上下文"], ["knowledge", "知识库"], ["git", "Git 改动"]] as const;
+const webTools = [["terminal", "终端"], ["connection", "连接"], ["context", "上下文"], ["knowledge", "知识库"]] as const;
+type InspectorTab = (typeof desktopTools | typeof webTools)[number][0];
+
 const starterPrompts = [
   ["了解项目", "梳理这个项目的结构，说明核心模块与运行方式。"],
   ["实现功能", "帮我实现一个新功能，先讨论方案再开始修改。"],
@@ -186,7 +190,10 @@ export default function App() {
   const [workflowTarget, setWorkflowTarget] = useState<{ project: string; teamId: string; chatId: string; turn: string }>();
   const [showTeams, setShowTeams] = useState(() => new URLSearchParams(window.location.search).get("workspace") === "team");
   const teamRequest = useCallback((command: Parameters<AgentBridge["request"]>[0], timeout?: number) => bridge.request(command, timeout), [bridge]);
-  const [inspectorTab, setInspectorTab] = useState<"terminal" | "connection" | "context" | "knowledge" | "git">("terminal");
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("terminal");
+  const inspectorReturn = useRef<HTMLElement | null>(null);
+  const inspectorTabs = useRef<HTMLDivElement>(null);
+  const tools = desktop ? desktopTools : webTools;
   const [inspectorPicker, setInspectorPicker] = useState<"model" | "permission" | null>(null);
   const [sending, setSending] = useState(false);
   const [connectionEpoch, setConnectionEpoch] = useState(0);
@@ -720,8 +727,8 @@ export default function App() {
   };
   const openTool = (tab: "git" | "context") => {
     if (toolsMenu.current) toolsMenu.current.open = false;
-    if (showInspector && inspectorTab === tab) setShowInspector(false);
-    else openInspector(tab);
+    if (showInspector && inspectorTab === tab) closeInspector();
+    else openInspector(tab, toolsMenu.current?.querySelector("summary"));
   };
   const toggleTeams = () => {
     setShowTeams(current => !current);
@@ -787,11 +794,29 @@ export default function App() {
     inputRef.current?.focus();
   };
   const commandPicker = useCommandPicker(input, bridgeCommands, !library && !showTeams && !showSettings && !navigating, applySlashCommand);
-  const openInspector = (tab: "terminal" | "connection" | "context" | "knowledge" | "git") => {
+  const openInspector = (tab: InspectorTab, trigger?: HTMLElement | null) => {
+    inspectorReturn.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setShowRunCenter(false);
+    setInspectorPicker(null);
     setInspectorTab(tab);
     setShowInspector(true);
   };
+  const closeInspector = () => {
+    setInspectorPicker(null);
+    setShowInspector(false);
+    if (!desktop) return;
+    const trigger = inspectorReturn.current;
+    requestAnimationFrame(() => {
+      if (document.querySelector("dialog[open], [aria-modal=true]")) return;
+      const visible = trigger?.isConnected && trigger.getClientRects().length && trigger !== document.body;
+      (visible ? trigger : toolsMenu.current?.querySelector("summary"))?.focus({ preventScroll: true });
+    });
+  };
+  useLayoutEffect(() => {
+    if (desktop && showInspector) {
+      inspectorTabs.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    }
+  }, [desktop, showInspector, inspectorTab]);
   const connectEnvironment = (endpoint: string, token: string) => {
     connectionVersion.current++;
     setConnectionEpoch(connectionVersion.current);
@@ -1057,10 +1082,11 @@ export default function App() {
             if (compactSidebar) setSidebarOpen(false);
             setProjectWorkOpen(true);
           }}><Files size={16} /><span>交付物</span></button>
-        <button className="side-link" type="button" aria-label="知识库" title="知识库" onClick={() => {
+        <button className="side-link" type="button" aria-label="知识库" title="知识库" onClick={event => {
+          const trigger = event.currentTarget;
           if (window.innerWidth <= 850) setSidebarOpen(false);
-          if (showTeams) void selectDesktopSpace("dialogue").then(() => openInspector("knowledge"));
-          else openInspector("knowledge");
+          if (showTeams) void selectDesktopSpace("dialogue").then(() => openInspector("knowledge", trigger));
+          else openInspector("knowledge", trigger);
         }}><BookOpen size={16} /><span>知识库</span></button>
         <button className="side-link" type="button" aria-label="设置" title="设置" onClick={event => {
           if (window.innerWidth <= 850) setSidebarOpen(false);
@@ -1232,7 +1258,30 @@ export default function App() {
         ordinaryBusy={sending || !!state?.isStreaming} request={teamRequest}
         onOpen={(target, turn) => void navigateDesktop(target, turn)} onClose={closeRuns} error={error} />}
 
-    {showInspector && <aside className="inspector" inert={sidebarDrawer}><div className="inspector-head"><div className="inspector-tabs" role="tablist" aria-label="工作区工具">{([["terminal", "终端"], ["connection", "连接"], ["context", "上下文"], ["knowledge", "知识库"], ["git", "Git 改动"]] as const).filter(([tab]) => desktop ? tab !== "connection" && tab !== "terminal" : tab !== "git").map(([tab, label]) => <button key={tab} id={`inspector-tab-${tab}`} role="tab" aria-selected={inspectorTab === tab} aria-controls={`inspector-panel-${tab}`} onClick={() => setInspectorTab(tab)}>{label}</button>)}</div><button aria-label="关闭工具面板" onClick={() => setShowInspector(false)}><X size={16} /></button></div>
+    {showInspector && <aside className="inspector" inert={sidebarDrawer} aria-label="工作区工具" onKeyDown={event => {
+      if (!desktop || event.key !== "Escape" || event.defaultPrevented || inspectorPicker ||
+        event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+      event.preventDefault();
+      closeInspector();
+    }}>
+      <div className="inspector-head">
+        <div className="inspector-tabs" ref={inspectorTabs} role="tablist" aria-label="工作区工具">
+          {tools.map(([tab, label], index) => <button type="button" key={tab} id={`inspector-tab-${tab}`} role="tab"
+            aria-selected={inspectorTab === tab} aria-controls={`inspector-panel-${tab}`} tabIndex={inspectorTab === tab ? 0 : -1}
+            onClick={() => setInspectorTab(tab)} onKeyDown={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+                event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+              const next = event.key === "Home" ? 0 : event.key === "End" ? tools.length - 1 :
+                event.key === "ArrowLeft" ? (index + tools.length - 1) % tools.length :
+                event.key === "ArrowRight" ? (index + 1) % tools.length : undefined;
+              if (next === undefined) return;
+              event.preventDefault();
+              setInspectorTab(tools[next][0]);
+              inspectorTabs.current?.querySelectorAll("button")[next]?.focus();
+            }}>{label}</button>)}
+        </div>
+        <button type="button" aria-label="关闭工具面板" onClick={closeInspector}><X size={16} /></button>
+      </div>
       <div className="inspector-content" role="tabpanel" id={`inspector-panel-${inspectorTab}`} aria-labelledby={`inspector-tab-${inspectorTab}`}>
         {inspectorTab === "terminal" && library && <p className="knowledge-panel">知识库会话仅提供只读问答。</p>}
         {!desktop && inspectorTab === "terminal" && !library && <TerminalPanel key={connectionEpoch} theme={appearance.theme} connected={connected} permission={permission} project={project} endpoint={bridge.endpoint} request={command => bridge.request(command)} subscribe={listener => bridge.subscribe(listener)} />}
