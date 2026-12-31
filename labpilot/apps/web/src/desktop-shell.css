@@ -311,12 +311,8 @@
 
 /* Keep the toolbar height stable when the clear action appears. */
 @container (max-width: 610px) {
-  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer-bottom { flex-wrap: wrap; padding-block: 3px 4px; }
-  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer-options { flex: 1 1 100%; order: -1; margin: 0; }
-}
-@container (max-width: 440px) {
   [data-desktop] .desktop-dialogue-surface .composer-bottom { flex-wrap: wrap; padding-block: 3px 4px; }
-  [data-desktop] .composer-bottom .composer-options { flex: 1 1 100%; order: -1; margin: 0; }
+  [data-desktop] .desktop-dialogue-surface .composer-options { flex: 1 1 100%; order: -1; margin: 0; }
 }
 @media (max-width: 850px) {
   [data-desktop] { --workspace-header: 50px; --workspace-gutter: 12px; }

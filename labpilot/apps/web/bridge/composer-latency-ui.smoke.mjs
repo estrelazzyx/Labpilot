@@ -112,6 +112,30 @@ try {
         await readyTheme("light");
         const settled = await toolbar();
         await capture("04-replied-narrow-light");
+        if (!baseline) {
+          await size(1100, 568);
+          if (await has(".app-sidebar.collapsed")) await click(".sidebar-brand button");
+          await click(".desktop-run-trigger");
+          await until(() => has(".desktop-runs[open]"), "Cannot dock the run center with a saved reply");
+          await click(".composer .clear-draft");
+          await until(async () => await readDraft() === "", "Cannot clear the follow-up");
+          const top = () => evaluate("document.querySelector('.composer textarea').getBoundingClientRect().top");
+          for (const width of [1100, 1120, 1152, 1261, 1262]) {
+            await size(width, 568);
+            const initial = await top();
+            const { toolbarHeight } = await toolbar();
+            await input(composer, "字");
+            await until(() => has(".composer .clear-draft"), "Clear action not rendered");
+            const filled = await toolbar();
+            assert.equal(filled.toolbarHeight, toolbarHeight, "Toolbar wrapped when typing at " + width);
+            assert.ok(Math.abs(await top() - initial) <= 2 && filled.sendVisible && filled.inFrame, "Field moved at " + width);
+            await click(".composer .clear-draft");
+            await until(async () => await readDraft() === "", "Cannot clear short text");
+          }
+          await input(composer, followUp);
+          await click(".run-panel-close");
+          await size(760, 568);
+        }
         for (const state of [wide, narrow, settled]) {
           assert.ok(state.inFrame && state.canEdit && state.sendVisible && state.toolbarHeight >= 39, JSON.stringify(state));
         }
