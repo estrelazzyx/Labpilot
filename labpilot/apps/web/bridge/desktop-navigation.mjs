@@ -32,7 +32,13 @@ async function sessionTitle(path, fallback) {
         const entry = JSON.parse(line);
         if (entry.type === "session_info") title = entry.name;
         if (!first && entry.type === "message" && entry.message?.role === "user") {
-          first = entry.message.content?.find?.(part => part.type === "text")?.text;
+          const content = entry.message.content;
+          if (typeof content === "string") first = content.trim();
+          else if (Array.isArray(content)) {
+            first = content.find(part => part?.type === "text" && typeof part.text === "string" && part.text.trim())?.text;
+            const images = content.filter(part => part?.type === "image").length;
+            if (!first && images) first = "图片对话（" + images + " 张）";
+          }
         }
       } catch { /* Ignore truncated or invalid lines. */ }
     }

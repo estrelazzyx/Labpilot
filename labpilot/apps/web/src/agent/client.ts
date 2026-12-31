@@ -1,4 +1,4 @@
-import type { BridgeMessage, ClientCommand, ExtensionUIResponse, ModelInfo, RpcEvent, RpcMessage, RpcResponse, RpcState, ThinkingLevel } from "./types";
+import type { BridgeMessage, ClientCommand, ExtensionUIResponse, ImageContent, ModelInfo, RpcEvent, RpcMessage, RpcResponse, RpcState, ThinkingLevel } from "./types";
 
 import { encodeCommand } from "./bridge-wire";
 import { decodeKnowledgeQuestion, type KnowledgeSource } from "./knowledge-wire";
@@ -158,10 +158,20 @@ export function messageText(message: RpcMessage): string {
     .join("");
 }
 
+export const imageFormats = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+function isLocalImage(value: unknown): value is ImageContent {
+  if (!value || typeof value !== "object") return false;
+  const image = value as Partial<ImageContent>;
+  return image.type === "image" && typeof image.mimeType === "string" && imageFormats.includes(image.mimeType)
+    && typeof image.data === "string" && image.data.length > 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(image.data);
+}
+
 export type DisplayMessage = {
   id: string;
   role: "user" | "assistant" | "tool" | "thinking";
   text: string;
+  images?: ImageContent[];
   sources?: KnowledgeSource[];
   dialogueHandoffRef?: string;
   toolName?: string;
@@ -199,12 +209,14 @@ export function historyMessages(messages: RpcMessage[], grounded = false): Displ
   return messages.flatMap((message, index) => {
     if (message.role !== "user" && message.role !== "assistant" && message.role !== "toolResult") return [];
     const text = messageText(message);
+    const images = message.role === "user" && Array.isArray(message.content) ? message.content.filter(isLocalImage) : [];
     const question = grounded && message.role === "user" ? decodeKnowledgeQuestion(text) : undefined;
     if (message.role === "user") sources = question?.sources;
     return [{
       id: `history-${index}`,
       role: message.role === "toolResult" ? "tool" : message.role,
-      text: question?.question ?? (text || resultText(message.content)),
+      text: question?.question ?? (text || resultText(message.content) || (images.length ? "[" + images.length + " 张图片]" : "")),
+      ...(images.length ? { images } : {}),
       done: true,
       error: message.isError,
       toolName: message.toolName,

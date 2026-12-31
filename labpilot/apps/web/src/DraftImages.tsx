@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { imageFormats } from "./agent/client";
 import type { ImageContent } from "./agent/types";
 import "./draft-images.css";
 
-const formats = ["image/png", "image/jpeg", "image/webp", "image/gif"];
-export const imageTypes = formats.join(",");
+export const imageTypes = imageFormats.join(",");
 
 async function readImage(file: File): Promise<ImageContent> {
   const url = await new Promise<string>((resolve, reject) => {
@@ -32,7 +32,7 @@ export function useDraftImages(scope: string, disabled: boolean, images: ImageCo
 
   const add = async (files: File[]) => {
     if (!files.length || disabled || batch.current) return;
-    if (files.some(file => !formats.includes(file.type))) return report("请选择 PNG、JPEG、WebP 或 GIF 图片。");
+    if (files.some(file => !imageFormats.includes(file.type))) return report("请选择 PNG、JPEG、WebP 或 GIF 图片。");
     // Base64 expands 3 source bytes to 4. Skip batches that cannot fit in one 2 MiB message.
     const encoded = images.reduce((sum, image) => sum + image.data.length, 0)
       + files.reduce((sum, file) => sum + 4 * Math.ceil(file.size / 3), 0);
@@ -65,8 +65,8 @@ export function useDraftImages(scope: string, disabled: boolean, images: ImageCo
 
 const source = (image: ImageContent) => "data:" + image.mimeType + ";base64," + image.data;
 
-export function DraftImages({ images, disabled, remove }: {
-  images: ImageContent[]; disabled: boolean; remove: (index: number) => void;
+export function ChatImages({ images, disabled, remove }: {
+  images: ImageContent[]; disabled?: boolean; remove?: (index: number) => void;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -78,6 +78,7 @@ export function DraftImages({ images, disabled, remove }: {
     if (row && images.length > previousCount.current) row.scrollLeft = row.scrollWidth;
     previousCount.current = images.length;
   }, [images.length]);
+  const label = remove ? "待发送图片" : "消息图片";
   const current = selected === null ? undefined : images[selected];
   const move = (step: number) => setSelected(index => ((index ?? 0) + step + images.length) % images.length);
 
@@ -92,15 +93,15 @@ export function DraftImages({ images, disabled, remove }: {
   }, [!!current]);
 
   return <>
-    <div className="draft-attachments" role="group" aria-label={"待发送图片，共 " + images.length + " 张"}>
+    <div className="draft-attachments" role="group" aria-label={label + "，共 " + images.length + " 张"}>
       <div className="draft-images" ref={strip}>
         {images.map((image, index) => <div className="draft-image" key={index}>
           <button type="button" className="draft-thumb" aria-label={"预览图片 " + (index + 1)}
             onClick={event => { trigger.current = event.currentTarget; setSelected(index); }}>
-            <img alt="" src={source(image)} />
+            <img alt="" loading={remove ? "eager" : "lazy"} src={source(image)} />
           </button>
-          <button type="button" className="draft-remove" disabled={disabled} aria-label={"移除图片 " + (index + 1)}
-            onClick={() => remove(index)}><X size={14} /></button>
+          {remove && <button type="button" className="draft-remove" disabled={disabled} aria-label={"移除图片 " + (index + 1)}
+            onClick={() => remove(index)}><X size={14} /></button>}
         </div>)}
       </div>
       {images.length >= 3 && <small aria-hidden="true">共 {images.length} 张</small>}
@@ -120,7 +121,7 @@ export function DraftImages({ images, disabled, remove }: {
         </>}
         <button type="button" aria-label="关闭图片预览" onClick={() => setSelected(null)}><X size={17} /></button>
       </header>
-      <img alt={"待发送图片 " + ((selected ?? 0) + 1)} src={source(current)} />
+      <img alt={label + " " + ((selected ?? 0) + 1)} src={source(current)} />
     </dialog>}
   </>;
 }

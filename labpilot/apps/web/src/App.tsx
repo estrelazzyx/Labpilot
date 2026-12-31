@@ -64,7 +64,7 @@ import { desktopSpace } from "./agent/desktop-wire";
 import { MaterialResearch } from "./MaterialResearch";
 import { DialogueReply } from "./DialogueReply";
 import { DialogueHandoff, type HandoffSource } from "./DialogueHandoff";
-import { DraftAction, DraftImages, imageTypes, useDraftImages } from "./DraftImages";
+import { ChatImages, DraftAction, imageTypes, useDraftImages } from "./DraftImages";
 import { useDesktopDraft } from "./agent/desktop-draft";
 import type { PrivateDraftCache } from "./agent/use-private-draft";
 import type { DesktopGroup, DesktopLocations, DesktopSpace, DesktopView, DialogueHandoffResult, DeliverableDetail } from "./agent/desktop-wire";
@@ -635,7 +635,7 @@ export default function App() {
     setNotice("");
     followsLatest.current = true;
     setShowLatest(false);
-    setMessages(previous => [...previous, { id: messageId, role: "user", text: text || `[${images.length} 张图片]`, done: true }]);
+    setMessages(previous => [...previous, { id: messageId, role: "user", text: text || `[${images.length} 张图片]`, images: attachedImages, done: true }]);
     const tracked = desktop && !library ? { id: crypto.randomUUID(), text: original, images: attachedImages, key: dialogueDraftKey.current } : undefined;
     if (tracked) pendingPrompt.current = tracked;
     else if (!desktop) { setInput(""); setImages([]); }
@@ -1151,10 +1151,16 @@ export default function App() {
             </button>{modelSettings !== null && !hasSavedProvider && <button ref={offlineExampleTrigger} className="offline-example-trigger"
               type="button" onClick={() => setShowOfflineExample(true)}>试用示例 · 无需配置</button>}</div></> :
             <><p>{desktop ? library ? "输入问题后可核对回答引用的资料。" : "直接提问，或用项目资料核对结论。" : "理解代码、实现功能或排查问题。告诉 LabPilot 助手你想完成什么。"}</p><div className="prompt-grid">{starterPrompts.map(([label, prompt]) => <button key={label} onClick={() => { editInput(prompt); inputRef.current?.focus(); }}><Sparkles size={16} /><strong>{label}</strong><ChevronRight size={14} /></button>)}</div></>}
-        </div> : <div className="message-list">{messages.map(message => <MessageView key={message.id} message={message} compact={desktop} onInspect={() => openInspector("context")}
-          workflowReceipt={message.dialogueHandoffRef ? workflowReceipts.get(message.dialogueHandoffRef) : undefined}
-          onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
-          onHandoff={desktop && connected && !library && !state?.isStreaming && !navigating && message.dialogueHandoffRef ? setHandoffSource : undefined} />)}</div>}
+        </div> : <div className="message-list">{messages.map(message =>
+          message.role === "user" && message.images?.length ?
+            <div key={message.id} className="message user"><div className="user-bubble">
+              {message.text}
+              <ChatImages images={message.images} />
+            </div></div> :
+            <MessageView key={message.id} message={message} compact={desktop} onInspect={() => openInspector("context")}
+              workflowReceipt={message.dialogueHandoffRef ? workflowReceipts.get(message.dialogueHandoffRef) : undefined}
+              onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
+              onHandoff={desktop && connected && !library && !state?.isStreaming && !navigating && message.dialogueHandoffRef ? setHandoffSource : undefined} />)}</div>}
       </section>
       <footer className="composer-area" inert={desktop && navigating} aria-busy={desktop && navigating}>
         {(showLatest || reconnecting || state?.isStreaming) && <div className="dialogue-live">
@@ -1178,7 +1184,7 @@ export default function App() {
           void sendPrompt();
         }} placeholder={launchTask ? "描述你的问题、目标或实验设想…" : models.length ? "发消息，或输入 / 调用命令" : "配置模型后开始对话"} rows={2} />
           {slashMatches.length > 0 && <div className="slash-menu" role="listbox" aria-label="Slash commands">{slashMatches.map((command, index) => <button role="option" aria-selected={index === 0} key={`${command.source}-${command.name}`} onClick={() => applySlashCommand(command)}><code>/{command.name}</code><span>{command.description}</span><i>{command.source}</i></button>)}</div>}
-          {images.length > 0 && <DraftImages key={imageScope} images={images} disabled={attachments.disabled}
+          {images.length > 0 && <ChatImages key={imageScope} images={images} disabled={attachments.disabled}
             remove={index => {
               setImages(current => current.filter((_, item) => item !== index));
               inputRef.current?.focus();

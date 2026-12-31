@@ -3,6 +3,20 @@ import test from "node:test";
 import { AgentBridge, finishMessage, historyMessages, settleMessages, setThinkingLevelVerified, startAssistantMessage, thinkingUnavailableReason, type DisplayMessage } from "./client";
 import type { ClientCommand, RpcMessage, RpcState } from "./types";
 
+test("restore local user images only and give an image-only question a readable label", () => {
+  const image = { type: "image", mimeType: "image/png", data: "YWJj" };
+  const history = historyMessages([
+    { role: "user", content: [image, { ...image, mimeType: "image/svg+xml" }, { ...image, data: "./plot.png" }] },
+    { role: "user", content: [{ type: "text", text: "比较两图" }, image, image] },
+    { role: "assistant", content: [image] },
+  ]);
+  assert.equal(history[0].text, "[1 张图片]");
+  assert.deepEqual(history[0].images, [image]);
+  assert.equal(history[1].text, "比较两图");
+  assert.deepEqual(history[1].images, [image, image]);
+  assert.equal(history[2].images, undefined);
+});
+
 const pending: DisplayMessage[] = [{ id: "user", role: "user", text: "你好", done: true }, { id: "reply", role: "assistant", text: "" }];
 
 test("message_start leaves text for the RPC deltas even when the first delta is already present", () => {
