@@ -69,6 +69,9 @@ const MAX_ACTIVE_ORDINARY = 4;
 const PARTIAL_LIMIT = 256 * 1024;
 const RECOVERY_TEXT_LIMIT = 8 * 1024;
 const spaceOf = view => ["team", "team_home"].includes(view?.kind) ? "team" : "dialogue";
+// Keep the identity of an unsaved conversation off the client-facing navigation objects.
+const draftIds = new WeakMap();
+const isBlankDialogue = view => view?.kind === "draft" || view?.kind === "project";
 let desktopWrite = Promise.resolve();
 const readDesktopSpaces = async () => {
   try {
@@ -79,8 +82,9 @@ const readDesktopSpaces = async () => {
 const persistDesktopLocation = (view, active) => {
   const operation = desktopWrite.then(async () => {
     const views = (await readDesktopSpaces()).filter(item => item.project !== view.project || spaceOf(item) !== spaceOf(view));
-    await writeJsonAtomic(desktopSpacesFile, [...views.slice(-79), view], 0o600);
-    if (active) await writeJsonAtomic(desktopViewFile, view, 0o600);
+    const saved = draftIds.has(view) ? { ...view, draftId: draftIds.get(view) } : view;
+    await writeJsonAtomic(desktopSpacesFile, [...views.slice(-79), saved], 0o600);
+    if (active) await writeJsonAtomic(desktopViewFile, saved, 0o600);
   });
   desktopWrite = operation.catch(() => {});
   return operation;
@@ -344,6 +348,11 @@ async function connectWorkspace(socket) {
         try {
           const payload = JSON.parse(line);
           if (payload.type === "response" && payload.command === "get_state" && payload.success) {
+            // Pi assigns a new file name if the first assistant message never reached disk.
+            if (payload.id === "bridge-init" && interruptedRecord && !currentSession && !library &&
+                isBlankDialogue(desktopDialogue) && payload.data?.messageCount === 0) {
+              interruptedRecord = { ...interruptedRecord, session: payload.data.sessionFile?.split("/").at(-1) };
+            }
             currentSession = payload.data?.sessionFile;
             currentSessionId = payload.data?.sessionId;
             if (socket.isRetained) socket.scope = { project, sessionId: currentSessionId };
@@ -438,32 +447,55 @@ async function connectWorkspace(socket) {
     processChild.stdin.write(`${JSON.stringify({ id: "bridge-init", type: "get_state" })}\n`);
   };
   const checkedView = view => checkedDesktopView(storage, projectRegistry, teamService().store, view);
+  const savedView = async stored => {
+    const view = await checkedView(stored);
+    if (isBlankDialogue(view) && typeof stored.draftId === "string") draftIds.set(view, stored.draftId);
+    return view;
+  };
   const remembered = async projectPath => {
     await desktopWrite;
     const saved = (await readDesktopSpaces()).filter(item => item.project === projectPath);
     const locations = {};
     for (const view of saved) {
-      try { locations[spaceOf(view)] = await checkedView(view); }
+      try { locations[spaceOf(view)] = await savedView(view); }
       catch { /* Restore the workspace without a removed session. */ }
     }
     return locations;
   };
   const sessionPath = async view => view?.kind === "session" ? (await checkedSession(storage, view.project, view.session)).path : undefined;
-  const findInterruptedRun = async view => (await runs.list()).findLast(({ key, value }) =>
-    value.project === view.project && (value.boot !== boot || !activeOrdinary.has(key)) &&
-    (view.kind === "session" ? value.session === view.session : value.viewKind === view.kind));
-  const selectDesktop = async (target, policy) => {
+  const restoreDialogue = async view => {
+    const session = await sessionPath(view);
+    if (!socket.isRetained || !view) return { view, session };
+    const record = (await runs.list()).findLast(({ key, value }) =>
+      value.project === view.project && (value.boot !== boot || !activeOrdinary.has(key)) &&
+      (view.kind === "session" ? value.session === view.session :
+        value.viewKind === view.kind && value.draftId === draftIds.get(view)))?.value;
+    if (record?.session && !session) {
+      try {
+        const recovered = { kind: "session", project: view.project, session: record.session };
+        return { view: recovered, session: await sessionPath(recovered), record };
+      } catch (error) {
+        if (error.code !== "ENOENT") return { view };
+      }
+    }
+    return { view, session, record };
+  };
+  const selectDesktop = async (target, policy, fresh = false) => {
     const sameProject = target.project === project;
-    const sameProcess = sameProject && (spaceOf(target) === "team" || target === desktopDialogue);
+    const team = spaceOf(target) === "team";
+    const sameProcess = sameProject && (team || target === desktopDialogue);
     if (!sameProcess && ordinaryBusy) throw new Error("当前对话仍在回复，请先完成或停止。");
+    const newDraft = fresh && isBlankDialogue(target);
+    if (newDraft) draftIds.set(target, randomUUID());
     const locations = sameProject ? { dialogue: desktopDialogue, team: desktopTeam } : await remembered(target.project);
-    const nextDialogue = spaceOf(target) === "dialogue" ? target : locations.dialogue;
-    const nextSession = sameProcess ? currentSession : await sessionPath(nextDialogue);
-    const previousRun = socket.isRetained && !sameProcess && nextSession ? await findInterruptedRun(nextDialogue) : undefined;
-    await persistDesktopLocation(target, true);
-    desktopView = target;
-    desktopDialogue = nextDialogue;
-    desktopTeam = spaceOf(target) === "team" ? target : locations.team;
+    const dialogue = team ? locations.dialogue ?? { kind: "project", project: target.project } : target;
+    const next = sameProcess || newDraft ? { view: dialogue } : await restoreDialogue(dialogue);
+    const active = team ? target : next.view;
+    if (team && next.view !== dialogue) await persistDesktopLocation(next.view, false);
+    await persistDesktopLocation(active, true);
+    desktopView = active;
+    desktopDialogue = next.view;
+    desktopTeam = team ? target : locations.team;
     if (sameProcess) {
       send("event", { type: "desktop_view", ...desktopLocations() });
       return;
@@ -471,9 +503,9 @@ async function connectWorkspace(socket) {
     await terminal?.dispose();
     terminal = undefined;
     project = target.project;
-    interruptedRecord = previousRun?.value;
+    interruptedRecord = next.record;
     interrupted = Boolean(interruptedRecord);
-    currentSession = nextSession;
+    currentSession = next.session;
     library = null;
     permission = "read-only";
     await writeFile(policy, permission);
@@ -502,30 +534,19 @@ async function connectWorkspace(socket) {
           if (needsLaunch) {
             if (desktop) {
               let saved;
-              try { saved = await checkedView(JSON.parse(await readFile(desktopViewFile, "utf8"))); }
+              try { saved = await savedView(JSON.parse(await readFile(desktopViewFile, "utf8"))); }
               catch { /* A fresh installation starts in ordinary dialogue. */ }
               if (saved) project = saved.project;
               const prior = await remembered(project);
-              desktopView = saved ?? prior.dialogue ?? { kind: "project", project };
-              desktopDialogue = saved && spaceOf(saved) === "dialogue" ? saved : prior.dialogue ?? { kind: "project", project };
+              const dialogue = saved && spaceOf(saved) === "dialogue" ? saved : prior.dialogue ?? { kind: "project", project };
+              const restored = await restoreDialogue(dialogue);
+              desktopDialogue = restored.view;
+              desktopView = spaceOf(saved) === "team" ? saved : desktopDialogue;
               desktopTeam = spaceOf(saved) === "team" ? saved : prior.team;
-              currentSession = await sessionPath(desktopDialogue);
-              if (socket.isRetained) {
-                const found = await findInterruptedRun(desktopDialogue);
-                if (found) {
-                  interrupted = true;
-                  interruptedRecord = found.value;
-                  if (!currentSession && found.value.session) {
-                    try {
-                      const recovered = await checkedView({ kind: "session", project, session: found.value.session });
-                      currentSession = await sessionPath(recovered);
-                      desktopDialogue = recovered;
-                      if (spaceOf(desktopView) === "dialogue") desktopView = recovered;
-                      await persistDesktopLocation(recovered, spaceOf(desktopView) === "dialogue");
-                    } catch { /* The session may not have reached disk. */ }
-                  }
-                }
-              }
+              currentSession = restored.session;
+              interruptedRecord = restored.record;
+              interrupted = Boolean(interruptedRecord);
+              if (desktopDialogue !== dialogue) await persistDesktopLocation(desktopDialogue, desktopView === desktopDialogue);
             }
             await launch();
           }
@@ -669,15 +690,14 @@ async function connectWorkspace(socket) {
             const prior = sameProject ? { dialogue: desktopDialogue, team: desktopTeam } : await remembered(targetProject);
             const target = prior[command.space] ?? await checkedView({ project: targetProject,
               kind: command.space === "team" ? "team_home" : "project" });
-            if (sameProject && command.space === "dialogue" && !desktopDialogue) desktopDialogue = target;
             await selectDesktop(target, policy);
-            respond(target);
+            respond(desktopView);
             return;
           }
           if (command.type !== "desktop_open" && command.type !== "desktop_visit") throw new Error("未知导航操作。");
           const view = await checkedView(command.view);
           if (command.type === "desktop_open") {
-            await selectDesktop(view, policy);
+            await selectDesktop(view, policy, true);
           } else {
             const space = spaceOf(view);
             if (project !== view.project || (library && space === "dialogue")) throw new Error("项目已切换。");
@@ -754,7 +774,7 @@ async function connectWorkspace(socket) {
         if (command.type === "set_project") {
           const selectedProject = requireConfiguredProject([...projectRegistry], command.path);
           if (desktop) {
-            await selectDesktop({ kind: "project", project: selectedProject }, policy);
+            await selectDesktop({ kind: "project", project: selectedProject }, policy, true);
             return;
           }
           await terminal?.dispose(); terminal = undefined;
@@ -872,7 +892,7 @@ async function connectWorkspace(socket) {
             const key = JSON.stringify([project, session]);
             if (activeOrdinary.size >= MAX_ACTIVE_ORDINARY || activeOrdinary.has(key)) throw new Error("此会话已有回复或已到达并行上限。");
             activeOrdinary.add(key);
-            const record = { project, session, viewKind: desktopDialogue?.kind, boot, started: Date.now() };
+            const record = { project, session, viewKind: desktopDialogue?.kind, draftId: draftIds.get(desktopDialogue), boot, started: Date.now() };
             try { await runs.update(key, record); }
             catch (error) { activeOrdinary.delete(key); throw error; }
             if (closed) {
