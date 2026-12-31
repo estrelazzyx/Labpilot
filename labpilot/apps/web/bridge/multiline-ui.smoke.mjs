@@ -25,6 +25,35 @@ await runTeamBrowser({
     await until(() => has(".desktop-spaces button:first-child:enabled"), "No desktop connection");
     await click(".desktop-spaces button:first-child");
     await until(async () => await has(field) && await has(".new-chat:enabled"), "Draft not available");
+    await size(1001, 641);
+    await click('.sidebar-bottom button[aria-label="知识库"]');
+    await until(() => has(".inspector .knowledge-panel"), "No inspector");
+    const wrapped = Array.from({ length: 14 }, (_, i) => "行" + String(i + 1).padStart(2, "0") + " · 样本数据" + "分析结果".repeat(4)).join("\n");
+    await input(field, wrapped);
+    await evaluate(`(() => {
+      const field = document.querySelector(".composer textarea");
+      field.focus();
+      field.setSelectionRange(field.value.length, field.value.length);
+      field.scrollTop = field.scrollHeight;
+    })()`);
+    await measure();
+    for (const [width, height] of [[1100, 492], [1001, 641]]) {
+      await size(width, height);
+      const resized = await measure();
+      assert.ok(resized.end <= 2 && resized.overflow > 0, "Resizing both axes lost the last line: " + JSON.stringify(resized));
+    }
+    await evaluate('document.querySelector(".composer textarea").scrollTop = 28');
+    await measure();
+    for (const [width, height] of [[1100, 492], [1001, 641]]) {
+      await size(width, height);
+      await measure();
+      const top = await evaluate('document.querySelector(".composer textarea").scrollTop');
+      assert.ok(Math.abs(top - 28) <= 2, "A manually scrolled draft jumped to the caret");
+    }
+    await click(".inspector-head > button");
+    await click(".clear-draft");
+    await size(1280, 800);
+    await measure();
     const base = await measure();
     await click('button[aria-label="打开终端"]');
     await until(() => has('.desktop-dialogue-surface[data-docked="true"]'), "Terminal not opened");
