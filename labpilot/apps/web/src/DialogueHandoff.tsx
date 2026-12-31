@@ -16,7 +16,9 @@ export function DialogueHandoff({ source, connected, request, onClose, onOpen, o
   const dialog = useRef<HTMLDialogElement>(null);
   const locked = useRef(false);
   const [preview, setPreview] = useState<DialogueHandoffPreview>();
-  const [text, setText] = useState(source.selected || (source.text.length <= 1200 ? source.text : ""));
+  // A rich selection can span Markdown delimiters. Never silently widen it to the whole reply.
+  const invalidSelection = source.selected.length > 1200 || !source.text.includes(source.selected);
+  const [text, setText] = useState(invalidSelection ? "" : source.selected || (source.text.length <= 1200 ? source.text : ""));
   const [mode, setMode] = useState<DialogueHandoffMode>("discussion");
   const [requirements, setRequirements] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
@@ -103,6 +105,7 @@ export function DialogueHandoff({ source, connected, request, onClose, onOpen, o
             onChange={() => { setMode("workflow"); setTeamId(""); setChatId(""); setEvidence([]); setError(""); }} />研究工作流</label>
         </fieldset>
         {preview && !supportsWorkflow && <small>当前项目没有配置好研究工作流角色的群聊。</small>}
+        {invalidSelection && !text && !sourceIssue && <small role="status">选区与原文不连续或超过 1200 字，请从“查看原文”中选取连续文字。</small>}
         <label>交接摘录 <span>{text.length}/1200</span>
           <textarea rows={workflow ? 3 : 4} value={sourceIssue ? "" : text} maxLength={1200} disabled={busy || Boolean(sourceIssue)} onChange={event => setText(event.target.value)}
             placeholder="粘贴本条回复中的连续文字" />

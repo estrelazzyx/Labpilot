@@ -55,6 +55,7 @@ cp "$desktop/"{api-entry.py,supervisor.mjs,verify-services.mjs,verify-window.js,
 cp "$LABPILOT_NODE_HOME/"{LICENSE,README.md} "$resources/node/"
 cp "$node" "$resources/node/bin/node"
 cp "$repo/LICENSE" "$resources/Pi-LICENSE"
+cp "$web/node_modules/marked/LICENSE" "$resources/Marked-LICENSE"
 cp -R "$repo/labpilot/services/api/app" "$resources/api/"
 find "$resources/api" -name '__pycache__' -type d -prune -exec rm -rf {} +
 cp "$web/src/agent/"{knowledge-wire,evidence-wire,private-draft-wire,bridge-wire}.ts "$resources/labpilot/apps/web/src/agent/"
