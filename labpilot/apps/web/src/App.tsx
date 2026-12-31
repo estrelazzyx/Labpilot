@@ -62,6 +62,7 @@ import { RunCenter } from "./RunCenter";
 import { ProjectWork } from "./ProjectWork";
 import { desktopSpace } from "./agent/desktop-wire";
 import { MaterialResearch } from "./MaterialResearch";
+import { DialogueReply } from "./DialogueReply";
 import { DialogueHandoff, type HandoffSource } from "./DialogueHandoff";
 import { useDesktopDraft } from "./agent/desktop-draft";
 import type { PrivateDraftCache } from "./agent/use-private-draft";
@@ -1200,38 +1201,16 @@ function MessageView({ message, compact, onInspect, onHandoff, workflowReceipt, 
   message: DisplayMessage; compact: boolean; onInspect: () => void; onHandoff?: (source: HandoffSource) => void;
   workflowReceipt?: DialogueHandoffResult; onOpenWorkflow: (receipt: DialogueHandoffResult) => void;
 }) {
-  const sourceElement = useRef<HTMLSpanElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
   const foldable = compact && message.role === "assistant" && message.done && !message.error;
-  useEffect(() => {
-    const element = sourceElement.current;
-    if (!foldable || !element) return;
-    const measure = () => {
-      if (element.clientWidth === 0) return;
-      const line = parseFloat(getComputedStyle(element).lineHeight);
-      setOverflows(element.scrollHeight > line * 3 + 1);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [foldable, message.text]);
   if (message.role === "user") return <div className="message user"><div className="user-bubble">{message.text}</div></div>;
   if (message.role === "thinking") return <details className="thinking"><summary>Thinking</summary><p>{message.text}</p></details>;
   if (message.role === "tool") return <button className={`tool-card ${message.error ? "failed" : ""}`} onClick={onInspect}><div><SquareTerminal size={15} /><strong>{message.toolName || "Tool result"}</strong><span>{message.error ? "failed" : message.done ? "completed" : "running"}</span></div><pre>{message.status || message.text || (message.done ? "无输出" : "Waiting for output…")}</pre></button>;
   const text = message.sources ? stripUnknownCitations(message.text, message.sources.length) : message.text;
   return <div className="message assistant"><div className="assistant-avatar">{compact ? <Compass size={17} aria-hidden="true" /> : <Bot size={15} />}</div><div className="assistant-message">
-    <span ref={sourceElement} className="dialogue-reply-text" data-folded={foldable && !expanded}>{text || (!message.done && <span className="typing">● ● ●</span>)}</span>
-    {foldable && overflows && <button className="dialogue-fold" type="button" aria-expanded={expanded}
-      onClick={() => setExpanded(value => !value)}>{expanded ? "收起回复" : "展开回复"}</button>}
-    {onHandoff && message.done && !message.error && message.dialogueHandoffRef && <button type="button" className="dialogue-handoff-entry"
-      onMouseDown={event => event.preventDefault()} onClick={() => {
-        const selection = window.getSelection();
-        const selected = selection?.anchorNode && selection.focusNode && sourceElement.current?.contains(selection.anchorNode) &&
-          sourceElement.current.contains(selection.focusNode) ? selection.toString() : "";
-        onHandoff({ ref: message.dialogueHandoffRef!, text, selected: selected.length <= 1200 && text.includes(selected) ? selected : "" });
-      }}>交给团队</button>}
+    {foldable && text ?
+      <DialogueReply text={text} onHandoff={onHandoff && message.dialogueHandoffRef ? selected =>
+        onHandoff({ ref: message.dialogueHandoffRef!, text, selected }) : undefined} /> :
+      <span className="dialogue-reply-text">{text || (!message.done && <span className="typing">● ● ●</span>)}</span>}
     {workflowReceipt && <button className="dialogue-workflow-receipt" type="button"
       onClick={() => onOpenWorkflow(workflowReceipt)}><Activity size={13} />任务已提交 · 查看进度</button>}
     {message.status && <p role={message.error ? "alert" : "status"}>{message.status}</p>}{message.done && message.sources && <KnowledgeSources sources={message.sources} />}</div></div>;
