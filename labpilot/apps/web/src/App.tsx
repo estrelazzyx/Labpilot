@@ -115,6 +115,7 @@ export default function App() {
   const privateDrafts = useRef<PrivateDraftCache>(new Map());
   const expandedTeamMessages = useRef(new Set<string>());
   const dialogueDraftKey = useRef("");
+  const blankSession = useRef<string | undefined>(undefined);
   const [draftScope, setDraftScope] = useState("");
   const dialogueDrafts = useRef(new Map<string, { input: string; images: ImageContent[] }>());
   const desktopReady = useRef(false);
@@ -270,27 +271,31 @@ export default function App() {
     void bridge.request({ type: "desktop_index" }).then(result => setDesktopGroups(result as DesktopGroup[])).catch(() => {});
   }, [bridge, desktop]);
 
+  const bindSessionDraft = useCallback((project: string, session: string) => {
+    blankSession.current = undefined;
+    const key = JSON.stringify(["dialogue", project, session]);
+    const previous = dialogueDraftKey.current;
+    if (previous === key) return;
+    dialogueDrafts.current.delete(previous);
+    if (currentDraft.current.input && !pendingPrompt.current) {
+      draftWriter.current(currentDraft.current.input, key);
+      draftWriter.current("", previous);
+    }
+    dialogueDraftKey.current = key;
+    setDraftScope(key);
+  }, []);
+
   const visitDesktop = useCallback((view: DesktopView) => {
     if (view.kind === "team") teamLocation.current = view;
     if (!desktopReady.current) return;
     void bridge.request({ type: "desktop_visit", view }).then(() => {
       if (view.kind === "session" && scope.current.project === view.project && !scope.current.library) {
-        const key = JSON.stringify(["dialogue", view.project, view.session]);
-        if (dialogueDraftKey.current !== key) {
-          const previous = dialogueDraftKey.current;
-          dialogueDrafts.current.delete(previous);
-          if (currentDraft.current.input && !pendingPrompt.current) {
-            draftWriter.current(currentDraft.current.input, key);
-            draftWriter.current("", previous);
-          }
-        }
-        dialogueDraftKey.current = key;
-        setDraftScope(key);
+        bindSessionDraft(view.project, view.session);
         desktopDialogue.current = view;
       }
       refreshDesktop();
     }).catch(() => { /* A new ordinary session may not yet be on disk. */ });
-  }, [bridge, refreshDesktop]);
+  }, [bridge, bindSessionDraft, refreshDesktop]);
 
   const applyDesktopLocations = (locations: DesktopLocations, projectPath: string, nextLibrary: KnowledgeLibrary | null, ready: boolean) => {
     const team = locations.desktopTeam;
@@ -304,6 +309,7 @@ export default function App() {
     setShowTeams(teamActive);
     if (ready) {
       const view = locations.desktopDialogue;
+      blankSession.current = undefined;
       const key = JSON.stringify(["dialogue", projectPath, nextLibrary ? "library/" + nextLibrary.id : view?.kind === "session" ? view.session : ""]);
       if (dialogueDraftKey.current !== key) {
         if (dialogueDraftKey.current && (currentDraft.current.input || currentDraft.current.images.length)) {
@@ -435,6 +441,10 @@ export default function App() {
         if (response.command === "get_state") {
           const next = response.data as RpcState;
           setState(next);
+          const view = desktopDialogue.current;
+          if (desktop && !scope.current.library && (view?.kind === "project" || view?.kind === "draft")) {
+            blankSession.current = next.sessionFile?.split("/").at(-1);
+          }
           if (desktop && !scope.current.library && !next.isStreaming && next.messageCount > 0 && next.sessionFile &&
             (desktopDialogue.current?.kind !== "session" || desktopDialogue.current.session !== next.sessionFile.split("/").at(-1))) {
             visitDesktop({ kind: "session", project: scope.current.project, session: next.sessionFile.split("/").at(-1)! });
@@ -602,6 +612,12 @@ export default function App() {
       return;
     }
     if (event.type === "agent_end") {
+      // A successful first reply has been filed. A project change or disconnect can
+      // overtake the desktop_visit acknowledgement, so new edits need its key now.
+      const reply = Array.isArray(event.messages) ? event.messages.at(-1) as RpcMessage : undefined;
+      if (blankSession.current && reply?.role === "assistant" && (reply.stopReason === "stop" || reply.stopReason === "length")) {
+        bindSessionDraft(scope.current.project, blankSession.current);
+      }
       setMessages(previous => settleMessages(previous));
       setState(previous => previous ? { ...previous, isStreaming: false } : previous);
       sendCommand({ type: "get_state" });
