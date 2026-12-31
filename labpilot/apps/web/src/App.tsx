@@ -701,7 +701,6 @@ export default function App() {
     setSettingsEntry(section);
     setReturnToTeam(fromTeam);
     setShowSettings(true);
-    if (section !== "appearance") refreshSettings();
   };
   const openSettings = (event: MouseEvent<HTMLButtonElement>) => showProviderSettings("models", false, event.currentTarget);
   const closeTerminal = () => {
