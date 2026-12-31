@@ -69,6 +69,23 @@ await runTeamBrowser({
     assert.match(JSON.stringify(follow.input.history), /UNSELECTED-A-73/);
     await capture("02-private-chat-a");
 
+    // The narrowest side-by-side layout still needs every private-chat tab and Close.
+    await click(inspector);
+    await until(ready('.team-inspector-nav button[aria-pressed=true]:focus'), "Detail controls did not receive focus");
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1041, height: 720, deviceScaleFactor: 1, mobile: false });
+    assert.equal(await evaluate(`(() => {
+      const nav = document.querySelector(".team-inspector-nav");
+      const bounds = nav.getBoundingClientRect();
+      return nav.scrollWidth <= nav.clientWidth + 1 && [...nav.querySelectorAll("button")].every(button => {
+        const box = button.getBoundingClientRect();
+        return box.width > 0 && box.left >= bounds.left && box.right <= bounds.right + 1;
+      });
+    })()`), true);
+    await capture("02b-private-details");
+    await cdp("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await until(ready(inspector + '[aria-expanded=false]:focus'), "Escape did not return to the details toggle");
+    await cdp("Emulation.clearDeviceMetricsOverride");
     await click(inspector);
     await click(".team-inspector-nav button:nth-child(2)");
     await until(ready('.team-open-private[aria-label="私聊 训练诊断"]'), "Private conversation missed other members");
