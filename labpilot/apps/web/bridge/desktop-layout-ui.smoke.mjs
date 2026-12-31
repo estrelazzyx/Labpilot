@@ -55,8 +55,9 @@ await runTeamBrowser({
     const wide = await metrics();
 
     await resize(760, 568);
-    if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(".sidebar-brand button");
+    // Resizing already collapses the rail. Another click can reopen it or hit the project picker.
     await until(() => has(".app-sidebar.collapsed"), "The narrow rail did not close");
+    assert.equal(await has(".project-popover, .desktop-sidebar-scrim"), false, "Resizing opened a menu");
     await capture("02-narrow-light");
     const narrow = await metrics();
     await theme("dark");

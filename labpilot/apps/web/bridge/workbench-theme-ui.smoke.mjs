@@ -74,7 +74,7 @@ await runTeamBrowser({
     const dark = await readPalette();
     await capture("02-wide-dark");
     await size(760, 568);
-    if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(".sidebar-brand button");
+    await until(() => has(".app-sidebar.collapsed"), "The theme view did not enter compact navigation");
     await capture("03-narrow-dark");
     await emulate("light");
     await until(() => applied("system", "light"), "System light did not return");

@@ -247,7 +247,6 @@ await runTeamBrowser({
     }
 
     await size(760, 568);
-    if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(rail);
     await until(ready(".app-sidebar.collapsed"), "Compact sidebar did not close");
     await theme("dark");
     assert.equal(await value(), privateDraft);
