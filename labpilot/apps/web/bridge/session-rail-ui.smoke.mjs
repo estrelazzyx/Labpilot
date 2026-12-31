@@ -69,10 +69,20 @@ await runTeamBrowser({
     await until(() => has(".app-sidebar.collapsed"), "Narrow viewport did not collapse");
     await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
     await click(toggle);
+    await until(() => has(".app-sidebar:not(.collapsed) .desktop-thread"), "Drawer did not open");
+    const motion = await evaluate(`(async () => {
+      const toggle = document.querySelector(".sidebar-brand button");
+      const first = toggle.getBoundingClientRect();
+      await Promise.all(document.querySelector(".app-sidebar").getAnimations().map(a => a.finished));
+      const last = toggle.getBoundingClientRect();
+      return Math.abs(first.x - last.x);
+    })()`);
+    assert.ok(motion <= 1, "An active sidebar toggle moved " + motion + "px during opening");
     await until(visible, "Active session inaccessible in the compact drawer");
     assert.equal(await evaluate("document.querySelector('.desktop-project-list').scrollWidth <= document.querySelector('.desktop-project-list').clientWidth+1"), true);
     await capture("03-drawer");
     await click(toggle);
+    await until(() => has(".app-sidebar.collapsed"), "Clicking the visible toggle did not close the drawer");
     // On Mac a mouse click can leave focus outside a button. Simulate activation without default focus.
     await evaluate('document.querySelector(".composer textarea").focus(); document.querySelector(".sidebar-brand button").click()');
     await until(visible, "The drawer could not be re-opened from the editor");
