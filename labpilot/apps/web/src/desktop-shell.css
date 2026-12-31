@@ -266,6 +266,14 @@
 }
 [data-desktop] .desktop-dialogue-surface .composer-bottom { gap: 5px; }
 [data-desktop] .composer-bottom :is(.material-research-entry, .icon-action) { flex-shrink: 0; }
+/* An invisible native file control must never steal the adjacent draft or model actions. */
+/* WebKit hit-tests its internal file button outside the input's own border box. */
+[data-desktop] .composer-bottom .icon-action { overflow: hidden; }
+[data-desktop] .composer-bottom .icon-action input { width: 100%; height: 100%; }
+[data-desktop] .composer-bottom .icon-action:has(input:focus-visible) {
+  outline: 2px solid var(--wb-accent);
+  border-radius: 6px;
+}
 [data-desktop] .composer-bottom .material-research-entry { padding: 0; }
 [data-desktop] .composer-bottom .material-research-entry button { background: var(--wb-raised); }
 [data-desktop] .composer-bottom .material-research-entry button:hover:not(:disabled) { background: var(--wb-selected); }
@@ -300,6 +308,11 @@
 [data-desktop] .team-workspace-native .team-compose { padding-inline: var(--workspace-gutter); }
 [data-desktop] .team-workspace-native .team-inspector-nav { overflow-x: auto; }
 
+/* Keep the toolbar height stable when the clear action appears. */
+@container (max-width: 610px) {
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer-bottom { flex-wrap: wrap; padding-block: 3px 4px; }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer-options { flex: 1 1 100%; order: -1; margin: 0; }
+}
 @container (max-width: 440px) {
   [data-desktop] .desktop-dialogue-surface .composer-bottom { flex-wrap: wrap; padding-block: 3px 4px; }
   [data-desktop] .composer-bottom .composer-options { flex: 1 1 100%; order: -1; margin: 0; }

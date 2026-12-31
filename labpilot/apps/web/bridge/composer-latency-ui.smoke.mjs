@@ -46,6 +46,39 @@ try {
         await until(() => has(".desktop-dialogue-surface:not([hidden]) .material-research-entry button:not(:disabled)"), "Ordinary view not ready");
         await click(".new-chat");
         await until(() => has(".material-research-entry button:not(:disabled)"), "New chat is still loading");
+        if (!baseline) {
+          const top = () => evaluate("document.querySelector('.composer textarea').getBoundingClientRect().top");
+          for (const width of [851, 1100, 1152]) {
+            await size(width, 568);
+            if (width >= 1100) {
+              await click(".desktop-run-trigger");
+              await until(() => has(".desktop-runs[open]"), "No docked run center");
+            }
+            const before = await top();
+            await input(composer, "可清除的草稿");
+            await until(() => has(".composer .clear-draft"), "No clear action");
+            assert.ok(Math.abs((await top()) - before) <= 2, "Input moved at " + width);
+            const controlsFit = await evaluate(`(() => {
+              const toolbar = document.querySelector(".composer-bottom");
+              const attachment = toolbar.querySelector("input[type=file]");
+              const hit = element => {
+                const box = element.getBoundingClientRect();
+                return box.width > 0 && [box.left + 3, box.x + box.width / 2, box.right - 3].every(x =>
+                  element.contains(document.elementFromPoint(x, box.y + box.height / 2)));
+              };
+              return toolbar.scrollWidth <= toolbar.clientWidth + 1 && hit(attachment) &&
+                [...toolbar.querySelectorAll(".option, .clear-draft, .send-button")].every(hit);
+            })()`);
+            assert.ok(controlsFit, "A toolbar action is obstructed at " + width);
+            if (width === 1100) await capture("00-docked-draft");
+            await click(".composer .clear-draft");
+            await until(async () => await readDraft() === "", "Clear action did not remove draft");
+            assert.ok(Math.abs((await top()) - before) <= 2, "Clearing shifted input at " + width);
+            if (width >= 1100) await click(".run-panel-close");
+          }
+          await size(1280, 800);
+          assert.equal(requests, 0);
+        }
         await evaluate('document.querySelector(".composer textarea").focus()');
         const outline = await evaluate('getComputedStyle(document.querySelector(".composer")).outlineStyle');
         if (!baseline) assert.equal(outline, "none");
