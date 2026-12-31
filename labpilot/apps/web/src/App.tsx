@@ -982,6 +982,15 @@ export default function App() {
         last.atEnd = field.scrollTop >= last.overflow - 2;
       }
     };
+    // WebKit can reset scrollTop to zero when a selection is replaced. Follow the caret only
+    // for edits that finish at the end, never for a resize, restored draft or middle edit.
+    const onInput = (event: Event) => {
+      if (event instanceof InputEvent && !event.isComposing && document.activeElement === field &&
+        draftViewport.current.overflow > 0 && field.selectionStart === field.value.length) {
+        field.scrollTop = field.scrollHeight;
+      }
+    };
+    field.addEventListener("input", onInput);
     field.addEventListener("scroll", onScroll);
     let frame = 0;
     const observer = new ResizeObserver(() => {
@@ -1002,7 +1011,12 @@ export default function App() {
     });
     observer.observe(field);
     observer.observe(pane);
-    return () => { field.removeEventListener("scroll", onScroll); observer.disconnect(); cancelAnimationFrame(frame); };
+    return () => {
+      field.removeEventListener("input", onInput);
+      field.removeEventListener("scroll", onScroll);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [desktop, draftAtEnd, rememberDraftView, sizeComposer]);
 
   const projectPicker = <ProjectPicker key={connectionEpoch} project={project} projects={projects} connected={connected}
