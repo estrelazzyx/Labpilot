@@ -23,6 +23,8 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
   const [readError, setReadError] = useState(false);
   const [selected, setSelected] = useState<DesktopRun>();
   const listFocus = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const returnPoint = useRef<{ button: HTMLButtonElement; scrollTop: number } | null>(null);
   const panel = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -57,6 +59,19 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
     void read();
     return () => { current = false; clearTimeout(timer); };
   }, [connected, filter, request]);
+  useLayoutEffect(() => {
+    const point = returnPoint.current;
+    if (selected || !point || !list.current) return;
+    returnPoint.current = null;
+    list.current.scrollTop = point.scrollTop;
+    // Polling can move a run or remove it from the current filter while the detail is open.
+    if (list.current.contains(point.button) && !point.button.disabled) {
+      point.button.focus({ preventScroll: true });
+      point.button.scrollIntoView({ block: "nearest" });
+    } else {
+      listFocus.current?.focus({ preventScroll: true });
+    }
+  }, [selected]);
   const rows = view?.filter === filter ? view.rows : undefined;
   return <dialog ref={panel} id="workbench-run-panel" className="desktop-runs" aria-labelledby="workbench-run-title"
     data-run-detail={!!selected} onCancel={event => { event.preventDefault(); onClose(); }}
@@ -76,7 +91,7 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
         <h2 id="run-index-heading" ref={listFocus} tabIndex={-1}>运行记录</h2>
         <nav aria-label="筛选运行">{(Object.keys(filters) as RunFilter[]).map(key => <button key={key} type="button"
           aria-pressed={filter === key} onClick={() => setFilter(key)}>{filters[key]}</button>)}</nav>
-        <div className="desktop-run-list">
+        <div className="desktop-run-list" ref={list}>
           {!rows ? <p role="status">{connected ? "正在读取运行记录…" : "连接后可查看运行记录。"}</p>
             : !rows.length ? <p className="run-index-empty"><Inbox size={24} aria-hidden="true" />
               {filter === "attention" ? "暂无需处理的运行。" : filter === "running" ? "暂无正在运行的任务。" : "暂无已结束的运行。"}</p>
@@ -90,7 +105,11 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
               return <li key={run.turn} data-status={run.status} data-filter={filter}>
                 <button type="button" aria-current={selected?.turn === run.turn ? "true" : undefined}
                   disabled={!connected || (!localPreview && (busy || (run.view.project !== project && ordinaryBusy)))}
-                  onClick={() => localPreview ? setSelected(run) : onOpen(run.view, run.kind === "workflow" ? run.turn : undefined)}>
+                  onClick={event => {
+                    if (!localPreview) return onOpen(run.view, run.kind === "workflow" ? run.turn : undefined);
+                    returnPoint.current = { button: event.currentTarget, scrollTop: list.current?.scrollTop ?? 0 };
+                    setSelected(run);
+                  }}>
                   <span className="run-index-state">
                     <Icon size={15} aria-hidden="true" />
                     <strong>{label}{run.progress.total ? " · " + run.progress.done + "/" + run.progress.total : ""}</strong>
@@ -112,7 +131,7 @@ export function RunCenter({ project, connected, busy, ordinaryBusy, request, onO
         </div>
       </section>
       {selected && <RunProgress key={selected.turn} entry={selected} connected={connected} busy={busy} request={request}
-        onBack={() => { setSelected(undefined); requestAnimationFrame(() => listFocus.current?.focus()); }}
+        onBack={() => setSelected(undefined)}
         onOpen={() => onOpen(selected.view, selected.turn)} />}
     </div>
   </dialog>;
@@ -185,7 +204,13 @@ function RunProgress({ entry, connected, busy, request, onBack, onOpen }: {
             : dependencies.length > 0 && <p className="run-dependencies">依赖 · {dependencies.map(dependency => dependency?.title ?? "未知前序任务").join("、")}</p>}
           {task.failure && <p className="run-task-failure">{task.failure}</p>}
           {task.delivery && (task.delivery.text
-            ? <details><summary><ChevronRight size={14} aria-hidden="true" />已保存交付 · 第 {task.delivery.version} 版</summary><pre>{task.delivery.text}</pre></details>
+            ? <details onToggle={event => {
+              const item = event.currentTarget;
+              if (item.open || item.contains(document.activeElement)) item.scrollIntoView({ block: "nearest" });
+            }}>
+              <summary><ChevronRight size={14} aria-hidden="true" />已保存交付 · 第 {task.delivery.version} 版</summary>
+              <pre>{task.delivery.text}</pre>
+            </details>
             : <small className="run-dependencies">第 {task.delivery.version} 版已保存，请在原任务核对。</small>)}
         </li>;
       })}
