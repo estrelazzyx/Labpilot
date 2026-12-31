@@ -404,11 +404,11 @@ function SubagentsPage({ commands, connected, onUseCommand }: { commands: Bridge
 
 function UsagePage({ usage }: { usage: UsageStats | null }) {
   const [range, setRange] = useState<7 | 30>(30);
-  const rangeDays = useMemo(() => (usage?.days ?? []).slice(-range), [range, usage]);
-  const heatmapWeeks = useMemo(() => buildHeatmapWeeks(usage?.days ?? []), [usage]);
-  const topModels = (usage?.models ?? []).slice(0, 5);
-  const modelColor = (key: string) => chartColors[topModels.findIndex(model => model.key === key) % chartColors.length];
-  const maxDayTokens = Math.max(1, ...rangeDays.map(bucket => bucket.tokens));
+  const today = dayKey(Date.now());
+  const month = useMemo(() => calendarWindow(usage?.days ?? [], 30, today), [today, usage]);
+  const rangeDays = month.slice(-range);
+  // Rank once per month so the same model keeps its color in both ranges.
+  const monthly = useMemo(() => dailySeries(month), [month]);
 
   return <>
     <header className="settings-heading"><h1>使用统计</h1><p>基于本地会话记录的真实用量统计。</p></header>
@@ -419,15 +419,20 @@ function UsagePage({ usage }: { usage: UsageStats | null }) {
       <StatCard label="当前连续天数" value={usage ? `${usage.currentStreakDays} 天` : "--"} />
       <StatCard label="最长连续天数" value={usage ? `${usage.longestStreakDays} 天` : "--"} />
     </div>
-    <div className="usage-panel">
-      <div className="usage-panel-head"><strong>Token 活动</strong></div>
-      {usage && usage.days.length ? <div className="heatmap"><div className="heatmap-grid">{heatmapWeeks.map((week, weekIndex) => <div className="heatmap-col" key={weekIndex}>{week.map(cell => <i key={cell.day} className={cell.level ? `l${cell.level}` : ""} title={`${cell.day} · ${formatTokens(cell.tokens)} tokens`} />)}</div>)}</div><div className="heatmap-months">{heatmapMonthLabels(heatmapWeeks)}</div></div> : <div className="list-empty">完成一次对话后，这里会显示每日 Token 活动热力图。</div>}
-    </div>
-    <div className="usage-panel">
-      <div className="usage-panel-head"><strong>时间范围</strong><div className="segmented">{([7, 30] as const).map(value => <button className={range === value ? "active" : ""} key={value} onClick={() => setRange(value)}>{value === 7 ? "近 7 日" : "近 30 日"}</button>)}</div></div>
-      <div className="usage-panel-head"><strong>每日 Token 趋势图</strong><div className="chart-legend">{topModels.map(model => <span key={model.key}><i style={{ background: modelColor(model.key) }} />{model.key}</span>)}</div></div>
-      {rangeDays.length ? <TrendChart days={rangeDays} topModels={topModels} modelColor={modelColor} maxDayTokens={maxDayTokens} /> : <div className="list-empty">还没有可绘制的趋势数据。</div>}
-    </div>
+    <section className="usage-panel">
+      <div className="usage-panel-head"><strong>每日 Token 用量</strong>
+        <div className="segmented">{([7, 30] as const).map(value => <button type="button"
+          className={range === value ? "active" : ""} aria-pressed={range === value} key={value}
+          onClick={() => setRange(value)}>近 {value} 日</button>)}</div>
+      </div>
+      {rangeDays.some(day => day.messages) ? <TrendChart key={range} days={rangeDays} monthly={monthly} /> :
+        <div className="list-empty">{usage ? `近 ${range} 日没有对话记录。` : "正在读取本地记录…"}</div>}
+    </section>
+    <section className="usage-panel">
+      <div className="usage-panel-head"><strong>对话活跃度</strong></div>
+      {usage?.days.length ? <ActivityCalendar history={usage.days} today={today} /> :
+        <div className="list-empty">完成一次对话后，这里会显示每日 Token 活动热力图。</div>}
+    </section>
   </>;
 }
 
@@ -435,55 +440,117 @@ function StatCard({ label, value }: { label: string; value: string }) {
   return <div className="stat-card"><strong>{value}</strong><span>{label}</span></div>;
 }
 
-function TrendChart({ days, topModels, modelColor, maxDayTokens }: { days: UsageStats["days"]; topModels: UsageStats["models"]; modelColor: (key: string) => string; maxDayTokens: number }) {
-  const width = 760;
-  const height = 220;
-  const padding = { left: 8, right: 8, top: 12, bottom: 24 };
-  const stepX = days.length > 1 ? (width - padding.left - padding.right) / (days.length - 1) : 0;
-  const scaleY = (value: number) => padding.top + (1 - value / maxDayTokens) * (height - padding.top - padding.bottom);
-  const labelEvery = Math.ceil(days.length / 8);
-  return <svg className="trend-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="每日 Token 趋势图">
-    {[0.25, 0.5, 0.75].map(ratio => <line key={ratio} x1={padding.left} x2={width - padding.right} y1={scaleY(maxDayTokens * ratio)} y2={scaleY(maxDayTokens * ratio)} className="gridline" />)}
-    {topModels.map(model => {
-      const points = days.map((bucket, index) => `${padding.left + index * stepX},${scaleY(bucket.byModel[model.key] ?? 0)}`).join(" ");
-      return <polyline key={model.key} points={points} fill="none" stroke={modelColor(model.key)} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />;
-    })}
-    {days.map((bucket, index) => index % labelEvery === 0 ? <text key={bucket.day} x={padding.left + index * stepX} y={height - 6} className="axis-label">{bucket.day.slice(5).replace("-", "/")}</text> : null)}
-  </svg>;
-}
+type UsageDay = UsageStats["days"][number];
 
-function buildHeatmapWeeks(days: UsageStats["days"]) {
-  const byDay = new Map(days.map(bucket => [bucket.day, bucket.tokens]));
-  const maxTokens = Math.max(1, ...days.map(bucket => bucket.tokens));
-  const weeks: Array<Array<{ day: string; tokens: number; level: number }>> = [];
-  const today = new Date();
-  const cursor = new Date(today);
-  cursor.setDate(cursor.getDate() - 14 * 7 - ((cursor.getDay() + 6) % 7));
-  for (let week = 0; week < 15; week += 1) {
-    const column: Array<{ day: string; tokens: number; level: number }> = [];
-    for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
-      const key = dayKey(cursor.getTime());
-      const tokens = byDay.get(key) ?? 0;
-      const level = tokens === 0 ? 0 : Math.max(1, Math.ceil((tokens / maxTokens) * 4));
-      column.push({ day: key, tokens, level: cursor > today ? 0 : level });
-      cursor.setDate(cursor.getDate() + 1);
-    }
-    weeks.push(column);
-  }
-  return weeks;
-}
-
-function heatmapMonthLabels(weeks: ReturnType<typeof buildHeatmapWeeks>) {
-  const labels: Array<{ weekIndex: number; label: string }> = [];
-  let lastMonth = -1;
-  weeks.forEach((week, weekIndex) => {
-    const month = new Date(`${week[0].day}T00:00:00`).getMonth();
-    if (month !== lastMonth) {
-      labels.push({ weekIndex, label: `${month + 1}月` });
-      lastMonth = month;
-    }
+function calendarWindow(history: UsageDay[], count: number, today: string) {
+  const records = new Map(history.map(record => [record.day, record]));
+  // Use local noon and advance calendar dates so DST never skips a day.
+  const cursor = new Date(today + "T12:00:00");
+  cursor.setDate(cursor.getDate() - count + 1);
+  return Array.from({ length: count }, (): UsageDay => {
+    const day = dayKey(cursor.getTime());
+    cursor.setDate(cursor.getDate() + 1);
+    return records.get(day) ?? { day, tokens: 0, messages: 0, byModel: {} };
   });
-  return labels.map(entry => <span key={`${entry.weekIndex}-${entry.label}`} className={entry.weekIndex === 0 ? "hidden" : ""}>{entry.label}</span>);
+}
+
+function dailySeries(days: UsageDay[]) {
+  const totals = new Map<string, number>();
+  for (const day of days) {
+    for (const [key, tokens] of Object.entries(day.byModel)) {
+      if (tokens > 0) totals.set(key, (totals.get(key) ?? 0) + tokens);
+    }
+  }
+  const sorted = [...totals.keys()].sort((a, b) => totals.get(b)! - totals.get(a)!);
+  const series = sorted.slice(0, 5).map((label, index) => ({
+    label, color: chartColors[index], values: days.map(d => d.byModel[label] ?? 0),
+  }));
+  if (sorted.length > 5) {
+    const others = sorted.slice(5);
+    series.push({
+      label: "其他模型", color: "var(--wb-muted)",
+      values: days.map(d => others.reduce((sum, key) => sum + (d.byModel[key] ?? 0), 0)),
+    });
+  }
+  return series;
+}
+
+const shortDate = (day: string) => day.slice(5).replace("-", "/");
+
+function TrendChart({ days, monthly }: { days: UsageDay[]; monthly: ReturnType<typeof dailySeries> }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [tabStop, setTabStop] = useState(days.length - 1);
+  const [focused, setFocused] = useState<number | null>(null);
+  const series = monthly.map(s => ({ ...s, values: s.values.slice(-days.length) })).filter(s => s.values.some(Boolean));
+  const total = days.reduce((sum, day) => sum + day.tokens, 0);
+  const maximum = Math.max(1, ...days.map(day => day.tokens));
+  const active = hover ?? focused ?? selected;
+  const label = (i: number) => {
+    const details = series.filter(s => s.values[i] > 0).map(s => s.label + " " + s.values[i]);
+    return [days[i].day, days[i].tokens + " Token", ...details].join(" · ");
+  };
+  return <div className="usage-series">
+    <div className="usage-summary">
+      <span>{active === null ? shortDate(days[0].day) + " – " + shortDate(days[days.length - 1].day) : days[active].day}</span>
+      <strong>{(active === null ? total : days[active].tokens).toLocaleString("zh-CN")} Token</strong>
+    </div>
+    <div className="usage-bars" role="group" aria-label="每日 Token 用量" onMouseLeave={() => setHover(null)}>
+      {days.map((day, i) => <button type="button" key={day.day} data-date={day.day}
+        aria-label={label(i)} aria-pressed={selected === i} title={label(i)} tabIndex={i === tabStop ? 0 : -1}
+        onFocus={event => {
+          setTabStop(i);
+          if (event.currentTarget.matches(":focus-visible")) setFocused(i);
+        }} onBlur={() => setFocused(null)}
+        onMouseEnter={() => setHover(i)} onClick={() => setSelected(current => current === i ? null : i)}
+        onKeyDown={event => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            const next = event.key === "ArrowLeft" ? event.currentTarget.previousElementSibling : event.currentTarget.nextElementSibling;
+            if (next instanceof HTMLButtonElement) {
+              setHover(null);
+              next.focus();
+            }
+          }
+        }}>
+        <span className="usage-column" aria-hidden="true">
+          {series.map(s => s.values[i] > 0 && <i key={s.label}
+            style={{ height: 100 * s.values[i] / maximum + "%", background: s.color }} />)}
+        </span>
+        {(days.length === 7 || i % 6 === 0 || i === days.length - 1) &&
+          <span className="usage-tick" aria-hidden="true">{shortDate(day.day)}</span>}
+      </button>)}
+    </div>
+    <div className="chart-legend">{series.map(s => <span key={s.label}>
+      <i style={{ background: s.color }} />{s.label}
+      {active !== null && <b>{s.values[active].toLocaleString("zh-CN")}</b>}
+    </span>)}</div>
+  </div>;
+}
+
+function ActivityCalendar({ history, today }: { history: UsageDay[]; today: string }) {
+  const trailing = (new Date(today + "T12:00:00").getDay() + 6) % 7;
+  const days = calendarWindow(history, 14 * 7 + trailing + 1, today);
+  const peak = Math.max(1, ...days.map(d => d.tokens));
+  const active = days.filter(day => day.messages > 0).length;
+  return <div className="activity-calendar">
+    <div className="activity-weeks" role="img" aria-label={`近 15 周共活跃 ${active} 天`}>
+      {Array.from({ length: 15 }, (_, week) => {
+        const entries = days.slice(week * 7, week * 7 + 7);
+        const month = entries[0].day.slice(5, 7);
+        const nextWeek = days[(week + 1) * 7];
+        const showMonth = week === 0 ? nextWeek?.day.slice(5, 7) === month : month !== days[(week - 1) * 7].day.slice(5, 7);
+        return <div className="activity-week" key={entries[0].day}>
+          <span>{showMonth && Number(month) + "月"}</span>
+          {entries.map(cell => <i key={cell.day} data-level={Math.ceil(4 * cell.tokens / peak)}
+            title={cell.day + " · " + cell.tokens.toLocaleString("zh-CN") + " Token"} />)}
+        </div>;
+      })}
+    </div>
+    <div className="activity-key"><strong>{active} 天</strong><span>近 15 周有对话记录</span>
+      <div aria-hidden="true">少{[0, 1, 2, 3, 4].map(level => <i key={level} data-level={level} />)}多</div>
+    </div>
+  </div>;
 }
 
 function ConnectionFooter({ project, connected, settings }: { project: string; connected: boolean; settings: ModelSettings | null }) {
