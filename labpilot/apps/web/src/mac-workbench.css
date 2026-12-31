@@ -181,34 +181,69 @@
   background: var(--wb-raised);
   opacity: .82;
 }
+/* The hint replaces the task choices in-place as soon as there is a draft. */
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] { --starter-height: 60px; }
 [data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=false] .composer-hint:not(:empty) {
   margin-top: 14px;
-  min-height: 33px;
+  min-height: var(--starter-height);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 [data-desktop] .research-starters {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
+  container: starters / inline-size;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: calc(var(--workspace-reading) - 2 * var(--workspace-gutter));
   margin: 14px auto 0;
+  gap: 4px;
 }
 [data-desktop] .research-starters button {
-  display: inline-flex;
+  --mark: var(--wb-accent);
+  display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 500;
-  min-height: 33px;
-  padding: 6px 11px;
-  background: var(--wb-page);
-  color: var(--wb-muted);
-  border: 1px solid var(--wb-border);
-  border-radius: 9px;
+  gap: 11px;
+  color: var(--wb-text);
+  min-height: var(--starter-height);
+  font-size: 13px;
+  font-weight: 560;
+  text-align: left;
+  padding: 0;
+  white-space: nowrap;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
 }
-[data-desktop] .research-starters button:hover { color: var(--wb-accent); background: var(--wb-selected); border-color: transparent; }
+[data-desktop] .research-starters button:nth-child(2) { --mark: color-mix(in srgb, #00958f 78%, var(--wb-text)); }
+[data-desktop] .research-starters button:nth-child(3) { --mark: color-mix(in srgb, #337cd8 76%, var(--wb-text)); }
+[data-desktop] .research-starters button:nth-child(4) { --mark: color-mix(in srgb, #9065ce 76%, var(--wb-text)); }
+[data-desktop] .starter-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: var(--mark);
+  background: color-mix(in srgb, currentColor 10%, var(--wb-page));
+}
+[data-desktop] .starter-copy { display: grid; gap: 3px; line-height: 1.35; }
+[data-desktop] .starter-copy small { font-size: 11.5px; font-weight: 420; color: var(--wb-muted); }
+[data-desktop] .research-starters button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--mark) 7%, var(--wb-page));
+}
+[data-desktop] .research-starters button:active { background: color-mix(in srgb, var(--mark) 13%, var(--wb-page)); }
+@container starters (max-width: 580px) {
+  [data-desktop] .research-starters button { gap: 6px; }
+  [data-desktop] .starter-mark { width: 26px; height: 26px; border-radius: 8px; }
+  [data-desktop] .starter-copy small { display: none; }
+}
+@media (max-height: 640px) {
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true] { --starter-height: 36px; }
+  [data-desktop] .research-starters button { gap: 7px; }
+  [data-desktop] .starter-copy small { display: none; }
+  [data-desktop] .starter-mark { width: 26px; height: 26px; border-radius: 8px; }
+}
 [data-desktop] .desktop-dialogue-surface .assistant-avatar {
   display: grid;
   place-items: center;

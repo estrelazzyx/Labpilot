@@ -1,18 +1,19 @@
 import { memo } from "react";
-import { FileSearch, FlaskConical, FolderOpen, ListChecks } from "lucide-react";
+import { CodeXml, FileSearch, FlaskConical, FolderOpen } from "lucide-react";
 
 const ideas = [
-  { label: "梳理项目", icon: FolderOpen, text: "先梳理当前项目的结构、研究目标和已有进展，列出需要我补充的信息。" },
-  { label: "设计实验", icon: FlaskConical, text: "帮我设计一组对照实验。先和我确认研究假设、变量与评估指标，再列出可复现的步骤。" },
-  { label: "核对结论", icon: FileSearch, text: "请帮我逐条核对结论与原始资料。标明可追溯的出处、证据缺口和需要进一步验证的地方。" },
-  { label: "检查代码", icon: ListChecks, text: "审查当前项目的代码，按影响范围列出问题、复现方法和建议的测试。先不要修改文件。" },
+  { label: "梳理项目", hint: "目标与进展", icon: FolderOpen, text: "先梳理当前项目的结构、研究目标和已有进展，列出需要我补充的信息。" },
+  { label: "设计实验", hint: "变量与对照", icon: FlaskConical, text: "帮我设计一组对照实验。先和我确认研究假设、变量与评估指标，再列出可复现的步骤。" },
+  { label: "核对结论", hint: "出处与证据", icon: FileSearch, text: "请帮我逐条核对结论与原始资料。标明可追溯的出处、证据缺口和需要进一步验证的地方。" },
+  { label: "检查代码", hint: "风险与测试", icon: CodeXml, text: "审查当前项目的代码，按影响范围列出问题、复现方法和建议的测试。先不要修改文件。" },
 ];
 
 export function ResearchStarters({ onChoose }: { onChoose: (text: string) => void }) {
   return <div className="research-starters" role="group" aria-label="快速填写任务">
-    {ideas.map(({ label, icon: Icon, text }) =>
-      <button type="button" key={label} onClick={() => onChoose(text)} title={text}>
-        <Icon size={15} aria-hidden="true" />{label}
+    {ideas.map(({ label, hint, icon: Icon, text }) =>
+      <button type="button" key={label} onClick={() => onChoose(text)} title={text} aria-label={label}>
+        <span className="starter-mark"><Icon size={18} aria-hidden="true" /></span>
+        <span className="starter-copy">{label}<small>{hint}</small></span>
       </button>)}
   </div>;
 }
@@ -36,6 +37,10 @@ export const ResearchLandscape = memo(function ResearchLandscape() {
     }).join("");
   return <svg className="research-landscape" aria-hidden="true" viewBox="0 0 340 156" fill="none">
     <defs>
+      <radialGradient id="research-atmosphere">
+        <stop stopColor="currentColor" stopOpacity=".105" />
+        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+      </radialGradient>
       <linearGradient id="research-lines" x1="0" x2="1" y1="0.5" y2="0.5">
         <stop stopColor="currentColor" stopOpacity="0" />
         <stop offset=".27" stopColor="currentColor" stopOpacity=".85" />
@@ -44,6 +49,7 @@ export const ResearchLandscape = memo(function ResearchLandscape() {
         <stop offset="1" stopColor="#28adbb" stopOpacity="0" />
       </linearGradient>
     </defs>
+    <ellipse cx="190" cy="80" rx="148" ry="76" fill="url(#research-atmosphere)" />
     <g stroke="currentColor" opacity=".32" strokeDasharray="2 4">
       <path d="M12 65H329M62 18V138M255 8V144" />
     </g>
