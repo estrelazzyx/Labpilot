@@ -131,8 +131,11 @@ test("effect cleanup cannot let a retired socket disconnect the replacement", t 
   }
 });
 
-test("desktop bridge uses the bundled origin and only the in-memory token", t => {
+test("desktop bridge uses the bundled origin and stores only its resume id for a reload", t => {
   const payloads: unknown[] = [];
+  const session = new Map<string, string>();
+  const writes: Array<[string, string]> = [];
+  let storageUnavailable = false;
   let opened: DesktopSocket | undefined;
   class DesktopSocket {
     readonly readyState = 1;
@@ -143,6 +146,16 @@ test("desktop bridge uses the bundled origin and only the in-memory token", t =>
   }
   for (const [name, value] of Object.entries({
     WebSocket: DesktopSocket,
+    sessionStorage: {
+      getItem(key: string) {
+        if (storageUnavailable) throw new Error("Session storage unavailable");
+        return session.get(key) ?? null;
+      },
+      setItem(key: string, value: string) {
+        writes.push([key, value]);
+        session.set(key, value);
+      },
+    },
     localStorage: {
       getItem() { assert.fail("desktop must not read website storage"); },
       setItem() { assert.fail("desktop must not write a token to website storage"); },
@@ -161,8 +174,34 @@ test("desktop bridge uses the bundled origin and only the in-memory token", t =>
     bridge.connect();
     assert.equal(opened?.url, "ws://127.0.0.1:49201/ws");
     opened?.onopen?.();
-    assert.deepEqual(payloads, [{ type: "auth", token: "local-test-token" }]);
+    const key = "labpilot.workspaceConnection";
+    const resume = session.get(key);
+    assert.ok(resume && /^[a-f0-9-]{36}$/.test(resume));
+    const auth = { type: "auth", token: "local-test-token", resume };
+    assert.deepEqual(payloads, [auth]);
+    assert.deepEqual(writes, [[key, resume]]);
     assert.throws(() => bridge.reconnect("wss://example.invalid", ""), /桌面版/);
+    bridge.dispose();
+
+    const reloaded = new AgentBridge();
+    try {
+      reloaded.connect();
+      opened?.onopen?.();
+      assert.deepEqual(payloads, [auth, auth]);
+      assert.deepEqual(writes, [[key, resume], [key, resume]]);
+    } finally { reloaded.dispose(); }
+
+    storageUnavailable = true;
+    const isolated = new AgentBridge();
+    try {
+      isolated.connect();
+      opened?.onopen?.();
+      const fallback = (payloads[2] as { resume: string }).resume;
+      assert.match(fallback, /^[a-f0-9-]{36}$/);
+      assert.notEqual(fallback, resume);
+      assert.deepEqual(payloads[2], { ...auth, resume: fallback });
+      assert.equal(writes.length, 2);
+    } finally { isolated.dispose(); }
   } finally {
     bridge.dispose();
   }
