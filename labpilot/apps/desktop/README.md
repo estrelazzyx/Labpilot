@@ -48,7 +48,9 @@ Git 面板可切换到本地提交历史，查看当前分支沿第一父提交�
 
 运行 `./package-macos.sh /absolute/output-directory` 默认生成 `LabPilot.app` 和 ZIP。打包时设置 `LABPILOT_MAC_EDITION=isolated-test` 可生成独立的 `LabPilot 0.54 Test.app` 和 ZIP。
 
-`verify-macos.sh` 只查找标准版的 `LabPilot.app`。运行 `./verify-macos.sh /absolute/test.zip /absolute/evidence-directory` 从 ZIP 验收普通对话和团队工作区。第三个参数可设为 `onboarding`，验证首次模型配置，也可设为 `unavailable`，验证缺凭据时的反馈，或设为 `terminal-release`，从零模型的临时配置验证手动终端、主题切换和跨进程恢复。各模式使用自己的临时状态，模型测试只连接本机模拟服务。若原生窗口断言失败，脚本保存该次错误日志和截图。
+运行 `./verify-macos.sh /absolute/test.zip /absolute/evidence-directory` 从 ZIP 验收普通对话和团队工作区。脚本会在 ZIP 根目录查找 `LabPilot.app` 或 `LabPilot 0.54 Test.app`。两者同时存在或都不存在时，脚本会停止并提示检查安装包。
+
+第三个参数可设为 `offline-example`，验证离线示例和原文摘录，也可设为 `onboarding` 验证首次模型配置、`unavailable` 验证缺凭据时的反馈，或 `terminal-release` 从零模型的临时配置验证手动终端、主题切换和跨进程恢复。各模式使用自己的临时状态，模型测试只连接本机模拟服务。若原生窗口断言失败，脚本保存该次错误日志和截图。
 
 结构参考 [T3 Code 的架构说明](https://github.com/pingdotgg/t3code/blob/main/docs/internals/01_architecture.md)。LabPilot 的前端和业务仍使用现有实现。
 

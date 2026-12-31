@@ -25,7 +25,15 @@ cleanup() {
 }
 trap cleanup EXIT
 ditto -x -k "$archive" "$archive_dir"
-app="$archive_dir/LabPilot.app"
+apps=()
+for candidate in "$archive_dir/LabPilot.app" "$archive_dir/LabPilot 0.54 Test.app"; do
+  if [[ -d "$candidate" && ! -L "$candidate" ]]; then apps+=("$candidate"); fi
+done
+if [[ ${#apps[@]} -ne 1 ]]; then
+  echo "Expected exactly one LabPilot.app or LabPilot 0.54 Test.app at the root of the ZIP." >&2
+  exit 1
+fi
+app="${apps[0]}"
 codesign --verify --strict "$app"
 bundle_record() {
   local phase=$1
