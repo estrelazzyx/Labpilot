@@ -86,6 +86,14 @@ await runTeamBrowser({
         return;
       }
 
+      await until(() => evaluate(`(() => {
+        const row = document.querySelector(".desktop-run-list li button");
+        const time = row?.querySelector("time");
+        const meter = row?.querySelector("progress");
+        return Number.isFinite(Date.parse(time?.dateTime)) && time.offsetWidth > 0 &&
+          meter?.value === 1 && meter.max === 3 && row.scrollWidth <= row.clientWidth + 1;
+      })()`), "Running row did not show timestamp and saved progress");
+      await capture("00-running-index");
       await click(openRun);
       await waitText(split, /数据审查.*执行中/, "Current role not shown");
       await waitText(evaluation, /等待交接.*等待复核参与者分组/, "Waiting dependency not shown");
@@ -100,8 +108,10 @@ await runTeamBrowser({
       await waitText(split, /执行中/, "Running detail was lost after reconnection");
       assert.equal(calls.length, 3);
 
+      const origin = await evaluate("performance.timeOrigin");
       await cdp("Page.reload");
-      await until(ready(".desktop-run-trigger"), "Run Center entry did not restore after refresh");
+      await until(() => evaluate("performance.timeOrigin !== " + origin +
+        " && !!document.querySelector('.desktop-run-trigger:not(:disabled)')"), "Run Center entry did not restore after refresh");
       await openCenter();
       await click(openRun);
       await waitText(evaluation, /等待复核参与者分组/, "Dependency did not survive refresh");
