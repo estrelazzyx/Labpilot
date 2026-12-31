@@ -1203,7 +1203,11 @@ export default function App() {
         {error && <div className="composer-error" role="alert"><span>{error}</span><button aria-label="关闭错误提示" onClick={() => setError("")}><X size={15} /></button></div>}
         {attachments.problem && <div className="composer-error" role="alert"><span>{attachments.problem}</span>
           <button aria-label="关闭错误提示" onClick={attachments.dismiss}><X size={15} /></button></div>}
-        <div className="composer"><textarea ref={inputRef} {...commandPicker.fieldProps} onPaste={attachments.paste} aria-label="向 LabPilot 助手发送消息" value={input} maxLength={desktop ? 12_000 : undefined} onChange={event => { commandPicker.reset(); editInput(event.target.value); }} onKeyDown={event => {
+        <div className="composer" {...(desktop ? attachments.dropTarget : {})}>
+          {desktop && attachments.dragging && <div className="draft-drop" role="status">
+            <Paperclip size={21} aria-hidden="true" />松开以添加图片
+          </div>}
+          <textarea ref={inputRef} {...commandPicker.fieldProps} onPaste={attachments.paste} aria-label="向 LabPilot 助手发送消息" value={input} maxLength={desktop ? 12_000 : undefined} onChange={event => { commandPicker.reset(); editInput(event.target.value); }} onKeyDown={event => {
           if (commandPicker.onKeyDown(event)) return;
           if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
           event.preventDefault();
@@ -1219,7 +1223,7 @@ export default function App() {
           <div className="composer-bottom">{desktop && !library && <div className="material-research-entry"><button ref={materialTrigger} type="button"
           disabled={!connected || navigating || sending || !!state?.isStreaming} onClick={() => setMaterialOpen(true)}>
           <Search size={15} aria-hidden="true" />用资料研究</button></div>}
-            <label className="icon-action" title={library ? "知识库问答仅支持文字" : "添加图片，也可直接粘贴"}>
+            <label className="icon-action" title={library ? "知识库问答仅支持文字" : desktop ? "添加图片，也可粘贴或拖入输入框" : "添加图片，也可直接粘贴"}>
               <Paperclip size={18} aria-hidden="true" />
               <input type="file" accept={imageTypes} multiple aria-label="添加图片" disabled={attachments.disabled}
                 onChange={event => {

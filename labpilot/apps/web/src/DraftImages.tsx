@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ClipboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { imageFormats } from "./agent/client";
 import type { ImageContent } from "./agent/types";
@@ -25,6 +25,39 @@ export function useDraftImages(scope: string, disabled: boolean, images: ImageCo
   useLayoutEffect(() => report(""), [scope, images]);
   const [reading, setReading] = useState(false);
   const batch = useRef<symbol | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
+  const dragTimer = useRef<number | undefined>(undefined);
+  const clearDrag = () => {
+    window.clearTimeout(dragTimer.current);
+    dragDepth.current = 0;
+    setDragging(false);
+  };
+  const showDrag = () => {
+    if (disabled || batch.current) return;
+    if (!dragging) setDragging(true);
+    // A cancelled external drag may stop sending dragover without a final leave or drop.
+    window.clearTimeout(dragTimer.current);
+    dragTimer.current = window.setTimeout(clearDrag, 1400);
+  };
+  useLayoutEffect(() => {
+    clearDrag();
+    return () => window.clearTimeout(dragTimer.current);
+  }, [scope, disabled]);
+  useLayoutEffect(() => {
+    if (!dragging) return;
+    const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") clearDrag(); };
+    window.addEventListener("keydown", cancel);
+    window.addEventListener("blur", clearDrag);
+    window.addEventListener("dragend", clearDrag);
+    window.addEventListener("drop", clearDrag);
+    return () => {
+      window.removeEventListener("keydown", cancel);
+      window.removeEventListener("blur", clearDrag);
+      window.removeEventListener("dragend", clearDrag);
+      window.removeEventListener("drop", clearDrag);
+    };
+  }, [dragging]);
   useLayoutEffect(() => {
     setReading(false);
     return () => { batch.current = null; };
@@ -60,7 +93,35 @@ export function useDraftImages(scope: string, disabled: boolean, images: ImageCo
     if (batch.current) report("正在读取上一批图片，请稍后再粘贴。");
     else void add(files);
   };
-  return { add, paste, reading, problem, dismiss: () => report(""), disabled: disabled || reading };
+  const acceptsFiles = (event: DragEvent<HTMLDivElement>) => event.dataTransfer.types.includes("Files");
+  const dropTarget = {
+    onDragEnter(event: DragEvent<HTMLDivElement>) {
+      if (!acceptsFiles(event)) return;
+      event.preventDefault();
+      // WebKit sends a new enter/leave pair when the pointer crosses a child control.
+      dragDepth.current++;
+      showDrag();
+    },
+    onDragOver(event: DragEvent<HTMLDivElement>) {
+      if (!acceptsFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = disabled || batch.current ? "none" : "copy";
+      showDrag();
+    },
+    onDragLeave() {
+      if (dragDepth.current <= 1) clearDrag();
+      else dragDepth.current--;
+    },
+    onDrop(event: DragEvent<HTMLDivElement>) {
+      clearDrag();
+      if (!acceptsFiles(event) && !event.dataTransfer.files.length) return;
+      event.preventDefault();
+      if (disabled || batch.current) return;
+      event.currentTarget.querySelector("textarea")?.focus({ preventScroll: true });
+      void add(Array.from(event.dataTransfer.files));
+    },
+  };
+  return { add, paste, dropTarget, dragging, reading, problem, dismiss: () => report(""), disabled: disabled || reading };
 }
 
 const source = (image: ImageContent) => "data:" + image.mimeType + ";base64," + image.data;
