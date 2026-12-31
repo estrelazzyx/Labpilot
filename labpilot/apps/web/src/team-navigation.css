@@ -1,5 +1,11 @@
 /* Team conversations reuse the app's header. The rail keeps destinations above management. */
 [data-desktop] [data-team-header] .header-context { min-width: 0; }
+[data-desktop] [data-team-header] .chat-header {
+  container: team-bar / inline-size;
+  height: auto;
+  min-height: var(--workspace-header);
+  flex-basis: auto;
+}
 [data-desktop] [data-team-header] .workbench-location { align-items: center; }
 [data-desktop] [data-team-header] .workbench-path { flex: 0 0 auto; gap: 4px; }
 :root[data-theme] [data-desktop] .team-heading-slot {
@@ -19,7 +25,7 @@
   gap: 3px;
   background: transparent;
 }
-[data-desktop] .team-heading-slot .team-chat-heading > .team-title { min-width: 0; flex: 1 1 128px; }
+[data-desktop] .team-heading-slot .team-chat-heading > .team-title { min-width: 0; flex: 1 1 100px; }
 [data-desktop] .team-heading-slot .team-chat-heading:focus { outline: 0; }
 [data-desktop] .team-heading-slot .team-chat-heading:focus-visible .team-title h2 {
   outline: 1px solid var(--wb-accent);
@@ -45,6 +51,26 @@
   background: var(--wb-raised);
 }
 [data-desktop] .team-heading-slot :is(.team-evidence-open, .team-memory-open) { width: 30px; }
+
+/* The rail and project picker can leave very different amounts of space at the same window width. */
+@container team-bar (max-width: 900px) {
+  [data-desktop] .team-heading-slot .team-return-group > span { display: none; }
+  [data-desktop] [data-team-header] .workbench-path .project-picker { max-width: 118px; }
+}
+@container team-bar (max-width: 770px) {
+  [data-desktop] .workbench-activity .desktop-run-trigger span,
+  [data-desktop] .workbench-activity button.team-report-trigger > span:not(.team-report-unread) { display: none; }
+  [data-desktop] [data-team-header] .workbench-location { gap: 4px; }
+  [data-desktop] [data-team-header] .workbench-path .project-picker { max-width: 94px; }
+}
+@container team-bar (max-width: 660px) {
+  [data-desktop] [data-team-header] .header-actions { gap: 2px; }
+  [data-desktop] [data-team-header] .workbench-path .project-picker { max-width: 86px; }
+  [data-desktop] [data-team-header] .workbench-activity button { padding-inline: 4px; }
+  [data-desktop] .team-heading-slot .team-chat-heading { gap: 1px; }
+  [data-desktop] .team-heading-slot .team-chat-heading > .team-title { flex-basis: 78px; }
+  [data-desktop] .team-heading-slot .team-private-heading > .team-identity-avatar { display: none; }
+}
 
 [data-desktop] .desktop-team-navigation .team-controls { padding: 2px 0 10px; }
 [data-desktop] .desktop-team-navigation .team-navigation { gap: 6px; }

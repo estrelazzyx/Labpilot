@@ -189,6 +189,27 @@ await runTeamBrowser({
     await send(privateQuestion);
     await input(".team-draft textarea", privateDraft);
     await capture("02-private-wide-light");
+    if (!baseline) {
+      // The rail becomes a drawer at 850px. At 851px the header has less room, not more.
+      for (const width of [1127, 1041, 1001, 980, 851, 760, 700]) {
+        await size(width, 600);
+        await until(() => evaluate(`(() => {
+          const header = document.querySelector(".chat-header").getBoundingClientRect();
+          const heading = document.querySelector(".team-chat-heading");
+          const title = heading.querySelector("h2").getBoundingClientRect();
+          const buttons = [...heading.querySelectorAll("button")];
+          const first = buttons[0].getBoundingClientRect();
+          return title.width > 40 && buttons.every(button => {
+            const box = button.getBoundingClientRect();
+            const x = box.left + box.width / 2;
+            return Math.abs(box.top - first.top) <= 2 && box.top >= header.top && box.bottom <= header.bottom
+              && button.contains(document.elementFromPoint(x, box.top + 3))
+              && button.contains(document.elementFromPoint(x, box.bottom - 3));
+          });
+        })()`), "Private header controls not reachable at " + width);
+        if (width === 1041 || width === 851) await capture("02-private-" + width);
+      }
+    }
 
     await size(760, 568);
     if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(rail);
