@@ -77,10 +77,9 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
     id: itemId(entry), title: entry.title, detail: entry.kind === "team" ? (entry.chatId ? entry.teamName ?? "团队会话" : "团队") : "普通对话",
     category: entry.kind === "team" ? "team" : "conversation", action: entry,
   }));
-  const filtered = (category === "project" ? projectItems : [...commands, ...threads])
+  const matches = (category === "project" ? projectItems : [...commands, ...threads])
     .filter(item => (category === "all" || item.category === category) &&
       queryParts.every(part => [item.title, item.detail, item.keywords].join(" ").toLocaleLowerCase().includes(part)));
-  const matches = filtered.slice(0, 32);
   const active = Math.min(position, Math.max(0, matches.length - 1));
 
   useEffect(() => {
@@ -91,7 +90,7 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
   }, []);
   useEffect(() => {
     dialog.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+  }, [active, category, query, matches.length]);
 
   return <dialog ref={dialog} className="desktop-palette" aria-label="命令面板"
     onCancel={event => { event.preventDefault(); onClose(); }}
@@ -109,6 +108,15 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
         placeholder={categoryPrompts[category]} value={query} onChange={event => { setQuery(event.target.value); setPosition(0); }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (matches.length && (event.key === "PageDown" || event.key === "PageUp")) {
+            event.preventDefault();
+            const list = dialog.current?.querySelector<HTMLElement>('[role="listbox"]');
+            const height = list?.querySelector<HTMLElement>('[role="option"]')?.offsetHeight || 1;
+            const page = Math.max(1, Math.floor((list?.clientHeight ?? 0) / height) - 1);
+            const next = active + (event.key === "PageDown" ? page : -page);
+            setPosition(Math.min(matches.length - 1, Math.max(0, next)));
+            return;
+          }
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             if (!matches.length) return;
             event.preventDefault();
@@ -132,15 +140,16 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
             : item.action.kind === "team_home" ? Users : item.category === "project" ? Folder
             : item.category === "team" ? ("chatId" in item.action ? UserRound : Users) : MessageSquare;
           return <button key={item.id} id={"desktop-result-" + index} type="button" role="option"
-            aria-selected={index === active} tabIndex={-1} disabled={busy} onMouseMove={() => setPosition(index)} onClick={() => onAction(item.action)}>
+            aria-selected={index === active} tabIndex={-1} disabled={busy} onMouseMove={event => {
+              if (event.movementX || event.movementY) setPosition(index);
+            }} onClick={() => onAction(item.action)}>
             <Icon size={16} aria-hidden="true" /><strong title={item.title}>{item.title}</strong><small title={item.detail}>{item.detail}</small>
           </button>;
         })}
         {!matches.length && <p className="palette-empty"><SearchX size={23} aria-hidden="true" />
           {query ? "没有匹配结果，试试其他关键词或切换分类。" : "这个分类下还没有记录。"}</p>}
       </div>
-      <footer><span role="status">{filtered.length > matches.length
-        ? `显示前 ${matches.length} 项，共 ${filtered.length} 项` : `${matches.length} 项结果`}</span>
+      <footer><span role="status">{matches.length} 项结果</span>
         <span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>↵</kbd> 打开</span></footer>
     </div>
   </dialog>;
