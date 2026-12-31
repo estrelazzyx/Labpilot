@@ -956,7 +956,11 @@ export default function App() {
       }}>
       <div className="sidebar-brand"><span className="brand-symbol">{desktop ? <Compass size={21} strokeWidth={1.7} /> : <SquareTerminal size={19} />}</span>
         {sidebarOpen && <strong>LabPilot <small>工作台</small></strong>}
-        <button ref={sidebarToggle} type="button" aria-label="切换侧栏" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>{desktop ? <PanelLeft size={17} /> : <Menu size={17} />}</button>
+        <button ref={sidebarToggle} type="button" aria-label="切换侧栏" aria-expanded={sidebarOpen} onClick={event => {
+          // WebKit does not always focus buttons on a mouse click. Keep Escape inside the drawer.
+          if (desktop && compactSidebar && !sidebarOpen) event.currentTarget.focus({ preventScroll: true });
+          setSidebarOpen(!sidebarOpen);
+        }}>{desktop ? <PanelLeft size={17} /> : <Menu size={17} />}</button>
       </div>
       {desktop ? <button className="new-chat" type="button" aria-label="新建对话" title="新建对话" disabled={!connected || navigating || sending || !!state?.isStreaming}
         onClick={() => activateDesktop({ kind: "new" })}><Plus size={17} /><span>新建对话</span></button>
@@ -975,8 +979,7 @@ export default function App() {
       </nav>}
       {sidebarOpen && <>
         {desktop ? <>
-          {!showTeams && <DesktopProjects groups={desktopGroups.filter(group => group.project === project).map(group => ({ ...group,
-            entries: group.entries.filter(entry => entry.kind !== "team") }))} project={project} active={desktopDialogue.current} onNavigate={activateDesktop} />}</> : <>
+          {!showTeams && <DesktopProjects key={project} groups={desktopGroups} project={project} active={desktopDialogue.current} onNavigate={activateDesktop} />}</> : <>
         <div className="chat-search"><Search size={15} /><input aria-label="搜索会话" value={search} onChange={event => setSearch(event.target.value)} placeholder="搜索会话" /></div>
         <div className="side-section">项目空间 <span>{projects.length}</span></div>
         <div className="sidebar-projects">{projects.map(path => <button title={path} key={path} disabled={!connected} className={`side-link ${path === project ? "active" : ""}`} onClick={() => { if (sendCommand({ type: "set_project", path })) setMessages([]); }}><Folder size={15} /><span>{path.split("/").filter(Boolean).at(-1) || "/"}</span></button>)}{!projects.length && <span className="muted">从顶部选择项目开始</span>}</div>

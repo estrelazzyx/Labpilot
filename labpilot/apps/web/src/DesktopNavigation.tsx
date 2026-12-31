@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { Activity, Folder, FolderOpen, Inbox, MessageSquare, PackageCheck, Plus, Search, SearchX, Settings2, UserRound, Users, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Activity, ChevronRight, Folder, FolderOpen, Inbox, MessageSquare, PackageCheck, Plus, Search, SearchX, Settings2, UserRound, Users, X } from "lucide-react";
 import "./command-palette.css";
+import "./desktop-history.css";
 import type { DesktopEntry, DesktopGroup, DesktopView } from "./agent/desktop-wire";
 
 export const DEFAULT_APP_KEYBINDINGS = { commandPalette: { key: "k", label: /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K" }, findConversation: { key: "f", label: "⌘F" } };
@@ -19,36 +20,95 @@ const categoryPrompts: Record<Category, string> = {
 const itemId = (target: DesktopView) => target.kind === "session" ? target.project + "/" + target.session
   : target.kind === "team" ? target.project + "/" + target.teamId + "/" + (target.chatId ?? "") : target.project;
 
+const formatTime = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const formatDate = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
+
+function localDay() {
+  return new Date().setHours(0, 0, 0, 0);
+}
+
+type HistoryItem = { entry: DesktopEntry & { kind: "session" }; label: string; iso: string; timestamp: string };
+
+function historySections(group: DesktopGroup | undefined, today: number) {
+  const day = (offset: number) => {
+    const date = new Date(today);
+    return date.setDate(date.getDate() + offset);
+  };
+  const buckets = [
+    { title: "今天", start: today, format: formatTime },
+    { title: "昨天", start: day(-1), format: formatTime },
+    { title: "近 7 天", start: day(-6), format: formatDate },
+    { title: "更早", start: 0, format: formatDate },
+  ].map(bucket => ({ ...bucket, entries: [] as HistoryItem[] }));
+  // The index already bounds the number of recent sessions. Do not truncate it again here.
+  for (const entry of group?.entries ?? []) {
+    if (entry.kind !== "session" || entry.archived || !Number.isFinite(entry.modified) || entry.modified <= 0) continue;
+    const bucket = buckets.find(item => entry.modified >= item.start);
+    const date = new Date(entry.modified);
+    if (!bucket || !Number.isFinite(date.getTime())) continue;
+    bucket.entries.push({ entry, label: bucket.format.format(date), iso: date.toISOString(), timestamp: date.toLocaleString("zh-CN") });
+  }
+  return buckets.filter(bucket => bucket.entries.length);
+}
+
 export function DesktopProjects({ groups, project, active, onNavigate }: {
   groups: DesktopGroup[]; project: string; active?: DesktopView; onNavigate: (target: DesktopView) => void;
 }) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const date = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
+  const [expanded, setExpanded] = useState(true);
+  const group = groups.find(item => item.project === project);
+  const [today, setToday] = useState(localDay);
+  const list = useRef<HTMLDivElement>(null);
+  const sections = useMemo(() => historySections(group, today), [group, today]);
+  const count = sections.reduce((sum, section) => sum + section.entries.length, 0);
+  const current = active?.kind === "session" && active.project === project ? active.session : "";
+  const currentIndex = group?.entries.findIndex(entry => entry.kind === "session" && entry.session === current);
 
-  const row = (entry: DesktopEntry) =>
-    <button className="desktop-thread" key={itemId(entry)} aria-current={active && itemId(active) === itemId(entry) ? "page" : undefined} title={entry.title} onClick={() => onNavigate(entry)}>
-      {entry.kind === "team" ? <Users size={13} /> : <MessageSquare size={13} />}
-      <span><strong>{entry.pinned ? "★ " : ""}{entry.title}</strong></span>
-      <time dateTime={new Date(entry.modified).toISOString()}>{date.format(entry.modified)}</time>
-    </button>;
+  useEffect(() => {
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const timer = window.setTimeout(() => setToday(localDay()), Math.max(1, tomorrow.getTime() - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [today]);
 
+  useLayoutEffect(() => {
+    const pane = list.current;
+    if (!pane || !expanded) return;
+    const row = pane.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row) { pane.scrollTop = 0; return; }
+    const reveal = () => {
+      const bounds = pane.getBoundingClientRect();
+      const target = row.getBoundingClientRect();
+      if (target.top < bounds.top) pane.scrollTop += target.top - bounds.top;
+      else if (target.bottom > bounds.bottom) pane.scrollTop += target.bottom - bounds.bottom;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [project, expanded, current, currentIndex, today]);
+
+  if (!group) return null;
   return <nav className="desktop-project-list" aria-label="项目与会话">
-    <h2>项目会话</h2>
-    {groups.map(group => {
-      const open = expanded[group.project] ?? group.project === project;
-      const preview = group.entries.filter(entry => Number.isFinite(entry.modified) && entry.modified > 0 && !entry.archived)
-        .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.modified - a.modified).slice(0, 16);
-      return <section key={group.project} className={group.project === project ? "active" : undefined}>
-        <div className="desktop-project-row">
-          <button type="button" aria-expanded={open} aria-label={(open ? "收起 " : "展开 ") + group.title}
-            onClick={() => setExpanded(current => ({ ...current, [group.project]: !open }))}>{open ? "⌄" : "›"}</button>
-          <button type="button" title={group.project} onClick={() => onNavigate({ kind: "project", project: group.project })}><Folder size={15} /><span>{group.title}</span></button>
-        </div>
-        {open && <div className="desktop-project-threads">
-          {preview.length ? preview.map(entry => row(entry)) : <small>还没有会话</small>}
-        </div>}
-      </section>;
-    })}
+    <div className="desktop-project-row">
+      <button type="button" aria-expanded={expanded} aria-controls="project-dialogues" aria-label={(expanded ? "收起 " : "展开 ") + group.title}
+        onClick={() => setExpanded(open => !open)}><ChevronRight size={14} aria-hidden="true" /></button>
+      <button type="button" title={group.project} onClick={() => onNavigate({ kind: "project", project })}>
+        <FolderOpen size={15} aria-hidden="true" /><span>{group.title}</span>
+        <small aria-label={count + " 条最近对话"}>{count}</small>
+      </button>
+    </div>
+    <div id="project-dialogues" className="desktop-project-threads" ref={list} hidden={!expanded}>
+      {!count && <small>还没有会话</small>}
+      {sections.map(section => <section key={section.title}>
+        <h3>{section.title}</h3>
+        {section.entries.map(({ entry, label, iso, timestamp }) => <button type="button" className="desktop-thread" key={itemId(entry)}
+          aria-current={entry.session === current ? "page" : undefined}
+          title={entry.title} onClick={() => onNavigate(entry)}>
+          <span><strong>{entry.title}</strong></span>
+          <time dateTime={iso} title={timestamp}>{label}</time>
+        </button>)}
+      </section>)}
+    </div>
   </nav>;
 }
 
