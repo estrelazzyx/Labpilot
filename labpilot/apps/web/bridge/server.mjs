@@ -84,7 +84,7 @@ const persistDesktopLocation = (view, active, expectedDraft) => {
     const savedViews = await readDesktopSpaces();
     const sameSpace = item => item.project === view.project && spaceOf(item) === spaceOf(view);
     if (expectedDraft) {
-      // Another window may have opened a new draft or switched workspaces while the retry ran.
+      // Another window may have opened a new draft or switched workspaces during the reply.
       const matches = item => item.project === view.project && item.kind === expectedDraft.kind &&
         item.draftId === draftIds.get(expectedDraft);
       const prior = savedViews.find(sameSpace);
@@ -256,7 +256,7 @@ async function connectWorkspace(socket) {
   let partial;
   let runKey;
   let runRecord;
-  let retryDraft;
+  let pendingDraft;
   let checkpointTimer;
   let interruptedRecord;
   let interrupted = false;
@@ -273,9 +273,9 @@ async function connectWorkspace(socket) {
     const key = runKey;
     const retained = runRecord?.failed ? { ...runRecord } : null;
     // Save the session before dropping the checkpoint, even if no client can send desktop_visit.
-    const sessionSaved = retryDraft?.completed && !retained && persistDesktopLocation(
-      { kind: "session", project, session: runRecord.session }, desktopView === retryDraft.view, retryDraft.view);
-    retryDraft = undefined;
+    const sessionSaved = pendingDraft?.completed && !retained && persistDesktopLocation(
+      { kind: "session", project, session: runRecord.session }, desktopView === pendingDraft.view, pendingDraft.view);
+    pendingDraft = undefined;
     runKey = undefined;
     runRecord = undefined;
     clearTimeout(checkpointTimer);
@@ -417,7 +417,7 @@ async function connectWorkspace(socket) {
               }
             }
             if (payload.type === "message_end" && payload.message?.role === "assistant") {
-              if (retryDraft) retryDraft.completed = ["stop", "length"].includes(payload.message.stopReason);
+              if (pendingDraft) pendingDraft.completed = ["stop", "length"].includes(payload.message.stopReason);
               if (runRecord && payload.message.stopReason === "error") {
                 checkpoint();
                 runRecord.failed = true;
@@ -915,7 +915,8 @@ async function connectWorkspace(socket) {
             if (activeOrdinary.size >= MAX_ACTIVE_ORDINARY || activeOrdinary.has(key)) throw new Error("此会话已有回复或已到达并行上限。");
             activeOrdinary.add(key);
             const record = { project, session, viewKind: desktopDialogue?.kind, draftId: draftIds.get(desktopDialogue), boot, started: Date.now() };
-            const previousKey = !library && isBlankDialogue(desktopDialogue) && interruptedRecord?.session === session
+            const draft = !library && isBlankDialogue(desktopDialogue) ? desktopDialogue : undefined;
+            const previousKey = draft && interruptedRecord?.session === session
               ? interruptedRecord?.previousKey : undefined;
             try { await runs.update(key, record, undefined, previousKey); }
             catch (error) { activeOrdinary.delete(key); throw error; }
@@ -926,7 +927,7 @@ async function connectWorkspace(socket) {
             }
             runKey = key;
             runRecord = record;
-            if (previousKey) retryDraft = { view: desktopDialogue };
+            if (draft) pendingDraft = { view: draft };
             if (interruptedRecord) socket.updateReady({ interrupted: false });
             interruptedRecord = undefined;
             submissions.set(command.submission, { rpcId: command.id });
