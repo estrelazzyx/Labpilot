@@ -100,15 +100,6 @@ const permissionLabels: Record<PermissionMode, string> = {
   full: "完全访问",
 };
 
-function restorePanelFocus(target: () => HTMLElement | null) {
-  requestAnimationFrame(() => {
-    // WebKit may deliver this frame after a different menu or editor has taken focus.
-    if (document.activeElement && document.activeElement !== document.body) return;
-    if (document.querySelector("dialog:modal, [aria-modal=true]")) return;
-    target()?.focus({ preventScroll: true });
-  });
-}
-
 export default function App() {
   const desktop = Boolean(window.labpilotDesktop);
   const appearance = useAppearance();
@@ -841,12 +832,22 @@ export default function App() {
     bridge.reconnect(endpoint, token);
   };
 
+  // Restore focus after the closing dialog has released its target, before a later
+  // animation frame could take focus away from a newly opened menu or editor.
+  const panelReturn = useRef<(() => HTMLElement | null) | null>(null);
+  useLayoutEffect(() => {
+    const target = panelReturn.current;
+    if (!target) return;
+    panelReturn.current = null;
+    if (!document.querySelector("dialog:modal, [aria-modal=true]")) target()?.focus({ preventScroll: true });
+  }, [palette, showRunCenter, projectWorkOpen, showOfflineExample, materialOpen]);
+
   const closePalette = useCallback(() => {
-    setPalette(false);
-    restorePanelFocus(() => {
+    panelReturn.current = () => {
       const previous = paletteReturn.current;
       return previous?.isConnected && previous.getClientRects().length ? previous : paletteTrigger.current;
-    });
+    };
+    setPalette(false);
   }, []);
   const openPalette = useCallback((category: "all" | "conversation" = "all", trigger?: HTMLElement) => {
     paletteReturn.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -925,12 +926,12 @@ export default function App() {
     setShowTerminal(false);
   };
   const closeRuns = () => {
+    panelReturn.current = () => runTrigger.current;
     setShowRunCenter(false);
-    restorePanelFocus(() => runTrigger.current);
   };
   const closeProjectWork = () => {
+    panelReturn.current = () => projectWorkTrigger.current;
     setProjectWorkOpen(false);
-    restorePanelFocus(() => projectWorkTrigger.current);
   };
   const openDelivery = (item: DeliverableDetail, continueReport: boolean) => {
     if (item.view.project !== project || !connected || navigating || (continueReport && !item.canContinue)) return;
@@ -1348,7 +1349,7 @@ export default function App() {
     {palette && desktop && <CommandPalette initialCategory={palette} groups={desktopGroups} project={project} reports={showTeams} onClose={closePalette} onAction={activateDesktop}
       busy={!connected || navigating || !!state?.isStreaming} />}
     {showOfflineExample && <OfflineResearchExample onClose={() => {
-      setShowOfflineExample(false); restorePanelFocus(() => offlineExampleTrigger.current);
+      panelReturn.current = () => offlineExampleTrigger.current; setShowOfflineExample(false);
     }} onSetup={() => { setShowOfflineExample(false); setShowFirstModel(true); }} />}
     {showFirstModel && <FirstModelSetup trigger={firstModelTrigger.current} connected={connected}
       onClose={() => setShowFirstModel(false)} onSave={configureFirstModel} onAdvanced={section => {
@@ -1360,7 +1361,7 @@ export default function App() {
     {materialOpen && !showTeams && <MaterialResearch key={project} connected={connected} request={teamRequest}
       onTeam={() => { setMaterialOpen(false); void selectDesktopSpace("team"); }}
       onRun={(view, turn) => { setMaterialOpen(false); void navigateDesktop(view, turn); }}
-      onClose={() => { setMaterialOpen(false); restorePanelFocus(() => materialTrigger.current); }} />}
+      onClose={() => { panelReturn.current = () => materialTrigger.current; setMaterialOpen(false); }} />}
     {handoffSource && !showTeams && <DialogueHandoff source={handoffSource} connected={connected} request={teamRequest}
       onClose={() => setHandoffSource(undefined)} onOpen={(view, turn) => void navigateDesktop(view, turn)}
       onSubmitted={result => {

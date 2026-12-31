@@ -26,12 +26,11 @@ await runTeamBrowser({
         window.resumeFrames = () => {
           window.requestAnimationFrame = previous;
           window.flushFrames = () => { for (const run of queue.splice(0)) run(performance.now()); };
-          return queue.length;
         };
       })()`);
       await close();
       await until(async () => !await has(panel), panel + " did not close");
-      assert.ok(await evaluate("window.resumeFrames()") > 0, "Missing pending frame");
+      await evaluate("window.resumeFrames()");
     };
     const openAndClose = async () => {
       await click(field);
@@ -57,6 +56,7 @@ await runTeamBrowser({
     await key("Escape", "Escape", 27);
     await until(async () => !await has(actions), "Rename did not close");
     await openAndClose();
+    assert.ok(await has(field + ":focus"), "Closing the palette left the draft waiting for a frame");
     await evaluate("window.flushFrames()");
     await until(() => has(field + ":focus"), "Normal dismissal did not restore focus");
     for (const [trigger, panel, close] of [
@@ -75,6 +75,7 @@ await runTeamBrowser({
       await click(trigger);
       await until(() => has(panel + "[open]"), panel + " did not reopen");
       await deferClose(panel, () => click(close));
+      assert.ok(await has(trigger + ":focus"), panel + " waited for an animation frame to return focus");
       await evaluate("window.flushFrames()");
       await until(() => has(trigger + ":focus"), panel + " did not restore focus");
     }
