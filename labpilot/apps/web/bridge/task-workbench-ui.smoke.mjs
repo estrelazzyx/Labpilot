@@ -43,6 +43,11 @@ await runTeamBrowser({
     await capture("01-home-wide");
     if (!baseline) {
       await until(() => has(".research-starters"), "Research starters did not load");
+      const choices = await evaluate(`[...document.querySelectorAll(".research-starters button")].map(button => ({
+        name: button.getAttribute("aria-label"), hint: button.querySelector("small")?.getBoundingClientRect().height > 0
+      }))`);
+      assert.deepEqual(choices.map(choice => choice.name), ["梳理项目", "设计实验", "核对结论", "检查代码"]);
+      assert.ok(choices.every(choice => choice.hint), "A full-size task is missing its description");
       const expected = ["当前项目", "对照实验", "原始资料", "审查当前项目"];
       for (const [index, term] of expected.entries()) {
         await click(".research-starters button:nth-child(" + (index + 1) + ")");
@@ -67,8 +72,17 @@ await runTeamBrowser({
     }
 
     await size(760, 568);
-    if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(rail);
+    // The compact rail closes itself on resize. Clicking its previous coordinates can open the project picker.
     await until(() => has(".app-sidebar.collapsed"), "Compact navigation did not close");
+    if (!baseline) {
+      assert.equal(await has(".project-popover"), false);
+      assert.ok(await evaluate(`[...document.querySelectorAll(".research-starters button")].length === 4 &&
+        [...document.querySelectorAll(".research-starters button")].every(button => {
+          const box = button.getBoundingClientRect();
+          return button.querySelector("small").getBoundingClientRect().height === 0 && box.height >= 33 &&
+            button.scrollWidth === button.clientWidth && button.contains(document.elementFromPoint(box.left + 5, box.top + 8));
+        })`), "A compact task is missing, clipped or occluded");
+    }
     const launchNarrow = await measure();
     await capture("02-home-narrow");
     if (!baseline) {
