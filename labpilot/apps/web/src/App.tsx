@@ -61,6 +61,7 @@ import { DesktopGit } from "./DesktopGit";
 import { RunCenter } from "./RunCenter";
 import { ProjectWork } from "./ProjectWork";
 import { desktopSpace } from "./agent/desktop-wire";
+import { useCommandPicker } from "./CommandPicker";
 import { MaterialResearch } from "./MaterialResearch";
 import { DialogueReply } from "./DialogueReply";
 import { DialogueHandoff, type HandoffSource } from "./DialogueHandoff";
@@ -780,13 +781,12 @@ export default function App() {
   const hasSavedProvider = Boolean(modelSettings?.providers.length);
   const canSendInput = hasConfiguredModel || bridgeCommands.some(command => command.source === "extension" && input.trim().split(/\s/)[0] === `/${command.name}`);
   const visibleSessions = sessions.filter(session => session.name.toLowerCase().includes(search.toLowerCase()));
-  const slashQuery = input.startsWith("/") && !input.includes(" ") ? input.slice(1).toLowerCase() : null;
-  const slashMatches = slashQuery === null ? [] : bridgeCommands.filter(command => command.name.toLowerCase().includes(slashQuery)).slice(0, 8);
   const applySlashCommand = (command: BridgeCommand) => {
     editInput(`/${command.name} `);
     setShowSettings(false);
     inputRef.current?.focus();
   };
+  const commandPicker = useCommandPicker(input, bridgeCommands, !library && !showTeams && !showSettings && !navigating, applySlashCommand);
   const openInspector = (tab: "terminal" | "connection" | "context" | "knowledge" | "git") => {
     setShowRunCenter(false);
     setInspectorTab(tab);
@@ -1177,13 +1177,13 @@ export default function App() {
         {error && <div className="composer-error" role="alert"><span>{error}</span><button aria-label="关闭错误提示" onClick={() => setError("")}><X size={15} /></button></div>}
         {attachments.problem && <div className="composer-error" role="alert"><span>{attachments.problem}</span>
           <button aria-label="关闭错误提示" onClick={attachments.dismiss}><X size={15} /></button></div>}
-        <div className="composer"><textarea ref={inputRef} onPaste={attachments.paste} aria-label="向 LabPilot 助手发送消息" value={input} maxLength={desktop ? 12_000 : undefined} onChange={event => editInput(event.target.value)} onKeyDown={event => {
+        <div className="composer"><textarea ref={inputRef} {...commandPicker.fieldProps} onPaste={attachments.paste} aria-label="向 LabPilot 助手发送消息" value={input} maxLength={desktop ? 12_000 : undefined} onChange={event => { commandPicker.reset(); editInput(event.target.value); }} onKeyDown={event => {
+          if (commandPicker.onKeyDown(event)) return;
           if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
           event.preventDefault();
-          if (slashMatches.length > 0) { applySlashCommand(slashMatches[0]); return; }
           void sendPrompt();
         }} placeholder={launchTask ? "描述你的问题、目标或实验设想…" : models.length ? "发消息，或输入 / 调用命令" : "配置模型后开始对话"} rows={2} />
-          {slashMatches.length > 0 && <div className="slash-menu" role="listbox" aria-label="Slash commands">{slashMatches.map((command, index) => <button role="option" aria-selected={index === 0} key={`${command.source}-${command.name}`} onClick={() => applySlashCommand(command)}><code>/{command.name}</code><span>{command.description}</span><i>{command.source}</i></button>)}</div>}
+          {commandPicker.popup}
           {images.length > 0 && <ChatImages key={imageScope} images={images} disabled={attachments.disabled}
             remove={index => {
               setImages(current => current.filter((_, item) => item !== index));

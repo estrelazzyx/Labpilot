@@ -91,7 +91,7 @@ export async function runTeamBrowser({ fixtureName, captures, onModel, exercise,
 
   try {
     await Promise.all([mkdir(project), mkdir(pi), mkdir(storage), ...(secondProject ? [mkdir(otherProject)] : [])]);
-    await prepareStorage?.({ storage, project });
+    await prepareStorage?.({ storage, project, pi });
     model.listen(0, "127.0.0.1");
     await once(model, "listening");
     const provider = name => ({
