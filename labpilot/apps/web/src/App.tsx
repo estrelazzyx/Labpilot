@@ -248,7 +248,8 @@ export default function App() {
     if (desktop && navigationLock.current) return;
     currentDraft.current = { ...currentDraft.current, input: text };
     setInput(text);
-    draftWriter.current(text);
+    // First-reply registration can advance the key before React commits the new draft scope.
+    draftWriter.current(text, dialogueDraftKey.current);
   };
 
   useEffect(() => { setExtensionValue(extensionRequest?.prefill ?? ""); }, [extensionRequest?.id]);
