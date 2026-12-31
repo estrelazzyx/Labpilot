@@ -968,22 +968,31 @@ export default function App() {
   const activeProjectName = currentGroup?.title || project.split("/").filter(Boolean).at(-1);
 
   const measuredChat = useRef({ width: 0, height: 0 });
-  const draftOverflow = useRef(0);
+  const draftViewport = useRef({ width: 0, height: 0, overflow: 0, atEnd: true });
+  const draftAtEnd = useCallback((field: HTMLTextAreaElement) => {
+    const last = draftViewport.current;
+    const resized = last.width !== field.clientWidth || last.height !== field.clientHeight;
+    return field.selectionStart === field.value.length && (resized ? last.atEnd : field.scrollTop >= last.overflow - 2);
+  }, []);
+  const rememberDraftView = useCallback((field: HTMLTextAreaElement) => {
+    const width = field.clientWidth, height = field.clientHeight, overflow = field.scrollHeight - height;
+    draftViewport.current = { width, height, overflow, atEnd: field.scrollTop >= overflow - 2 };
+  }, []);
   const composerDocked = desktop && showTerminal && !terminalCollapsed && !showRunCenter && !library;
   const sizeComposer = useCallback(() => {
     const field = inputRef.current;
     if (!field?.clientWidth) return;
     // Measure at the normal two-row height so deleting text also shrinks the field.
     const previous = field.scrollTop;
-    const atEnd = field.selectionStart === field.value.length && previous >= draftOverflow.current - 2;
+    const atEnd = draftAtEnd(field);
     field.style.height = "";
     if (field.value && field.scrollHeight > field.clientHeight + 1) field.style.height = field.scrollHeight + "px";
-    draftOverflow.current = field.scrollHeight - field.clientHeight;
-    if (draftOverflow.current > 0) field.scrollTop = atEnd ? field.scrollHeight : previous;
+    if (field.scrollHeight > field.clientHeight) field.scrollTop = atEnd ? field.scrollHeight : previous;
+    rememberDraftView(field);
     // WebKit may clamp the transcript while measuring even if the final field height is unchanged.
     const pane = chatScroll.current;
     if (pane && followsLatest.current && pane.clientHeight) pane.scrollTop = pane.scrollHeight;
-  }, []);
+  }, [draftAtEnd, rememberDraftView]);
   useLayoutEffect(() => {
     if (desktop && !showTeams) sizeComposer();
   }, [desktop, showTeams, input, launchTask, composerDocked, sizeComposer]);
@@ -991,30 +1000,35 @@ export default function App() {
     const field = inputRef.current;
     const pane = chatScroll.current;
     if (!desktop || !field || !pane) return;
-    let width = field.clientWidth;
+    // WebKit can clamp scrollTop and emit scroll before ResizeObserver sees a window resize.
+    const onScroll = () => {
+      const last = draftViewport.current;
+      if (field.clientWidth === last.width && field.clientHeight === last.height) {
+        last.atEnd = field.scrollTop >= last.overflow - 2;
+      }
+    };
+    field.addEventListener("scroll", onScroll);
     let frame = 0;
     const observer = new ResizeObserver(() => {
       if (!field.clientWidth) return;
       // Only follow an end caret if the reader was already looking at the final line.
-      const atEnd = field.selectionStart === field.value.length && field.scrollTop >= draftOverflow.current - 2;
-      if (width !== field.clientWidth) {
-        width = field.clientWidth;
+      const atEnd = draftAtEnd(field);
+      if (draftViewport.current.width !== field.clientWidth) {
         // Reflow on the next frame so a change to the observed height does not cause an observer loop.
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
           sizeComposer();
-          if (atEnd && field.selectionStart === field.value.length) field.scrollTop = field.scrollHeight;
         });
       }
-      draftOverflow.current = field.scrollHeight - field.clientHeight;
       if (atEnd) field.scrollTop = field.scrollHeight;
+      rememberDraftView(field);
       measuredChat.current = { width: pane.clientWidth, height: pane.clientHeight };
       if (followsLatest.current && pane.clientHeight) pane.scrollTop = pane.scrollHeight;
     });
     observer.observe(field);
     observer.observe(pane);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [desktop, sizeComposer]);
+    return () => { field.removeEventListener("scroll", onScroll); observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [desktop, draftAtEnd, rememberDraftView, sizeComposer]);
 
   const projectPicker = <ProjectPicker key={connectionEpoch} project={project} projects={projects} connected={connected}
     request={command => bridge.request(command)} onSwitch={path => {
