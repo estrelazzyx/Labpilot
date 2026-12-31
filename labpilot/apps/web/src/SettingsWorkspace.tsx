@@ -322,12 +322,14 @@ function GeneralSettings({ connected, thinkingBusy, thinkingFeedback, models, le
 }
 
 function AppearanceSettings({ appearance }: { appearance: ReturnType<typeof useAppearance> }) {
-  const [density, setDensity] = useState(localStorage.getItem("labpilot.density") ?? "comfortable");
-  const [messageFont, setMessageFont] = useState(Number(localStorage.getItem("labpilot.messageFont") ?? 15));
-  useEffect(() => {
-    document.documentElement.dataset.density = density;
-    document.documentElement.style.setProperty("--message-font", String(messageFont) + "px");
-  }, [density, messageFont]);
+  const [sizeText, setSizeText] = useState(String(appearance.messageFont));
+  const updateSize = (text: string) => {
+    setSizeText(text);
+    const messageFont = Number(text);
+    if (Number.isInteger(messageFont) && messageFont >= 12 && messageFont <= 22 && messageFont !== appearance.messageFont) {
+      void appearance.selectReading({ messageFont });
+    }
+  };
   return <>
     <header className="settings-heading"><h1>外观</h1></header>
     <div className="settings-section-block"><h2>界面设置</h2><p>调整工作台界面的密度与强调色。</p></div>
@@ -341,16 +343,21 @@ function AppearanceSettings({ appearance }: { appearance: ReturnType<typeof useA
         {appearance.error && <p role="alert">{appearance.error}</p>}
       </SettingRow>
       <SettingRow title="界面密度" description="控制侧边栏与设置表单的间距。">
-        <div className="segmented">{[["compact", "紧凑"], ["comfortable", "舒适"]].map(([value, label]) => <button className={density === value ? "active" : ""} key={value} onClick={() => { setDensity(value); localStorage.setItem("labpilot.density", value); }}>{label}</button>)}</div>
+        <div className="segmented" aria-label="界面密度">{([["compact", "紧凑"], ["comfortable", "舒适"]] as const).map(([density, label]) =>
+          <button type="button" aria-pressed={appearance.density === density} className={appearance.density === density ? "active" : ""}
+            key={density} onClick={() => void appearance.selectReading({ density })}>{label}</button>)}</div>
       </SettingRow>
       <SettingRow title="强调色" description="用于选中状态和主操作。">
         <div className="swatches">{([["indigo", "靛蓝"], ["violet", "紫色"], ["blue", "蓝色"]] as const).map(([value, label]) =>
           <button type="button" aria-label={label + "强调色"} title={label} aria-pressed={appearance.accent === value}
-            className={value} key={value} onClick={() => appearance.selectAccent(value)} />)}</div>
+            className={value} key={value} onClick={() => void appearance.selectReading({ accent: value })} />)}</div>
       </SettingRow>
-      <SettingRow title="消息字号" description="调整聊天消息的文字大小。">
-        <div className="px-input"><input aria-label="消息字号" type="number" min="12" max="22" value={messageFont} onChange={event => { const size = Math.min(22, Math.max(12, Number(event.target.value) || 15)); setMessageFont(size); localStorage.setItem("labpilot.messageFont", String(size)); }} /><span>px</span></div>
+      <SettingRow title="消息字号" description="普通对话与团队消息，12–22 像素。">
+        <div className="px-input"><input aria-label="消息字号" type="number" min="12" max="22" value={sizeText}
+          onChange={event => updateSize(event.target.value)} onBlur={() => setSizeText(String(appearance.messageFont))}
+          onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} /><span>px</span></div>
       </SettingRow>
+      {appearance.readingError && <p className="settings-error" role="alert">{appearance.readingError}</p>}
     </section>
   </>;
 }

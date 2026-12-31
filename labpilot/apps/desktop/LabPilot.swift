@@ -2,6 +2,21 @@ import AppKit
 import Darwin
 import WebKit
 
+// A new WKWebView uses a fresh, nonpersistent store. Keep only these display preferences.
+private struct ReadingPreferences: Codable {
+    let accent: String
+    let density: String
+    let messageFont: Int
+
+    static func validated(_ data: Data) -> ReadingPreferences? {
+        guard let preferences = try? JSONDecoder().decode(Self.self, from: data),
+            ["indigo", "violet", "blue"].contains(preferences.accent),
+            ["comfortable", "compact"].contains(preferences.density),
+            (12...22).contains(preferences.messageFont) else { return nil }
+        return preferences
+    }
+}
+
 @MainActor
 final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     private let window = NSWindow(
@@ -106,6 +121,7 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
     private func stop() {
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "saveResearchReport")
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "saveAppearance", contentWorld: .page)
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: "saveReadingPreferences", contentWorld: .page)
         webView?.stopLoading()
         webView = nil
         origin = nil
@@ -203,11 +219,20 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(self, name: "saveResearchReport")
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveAppearance")
+        config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "saveReadingPreferences")
+        var reading = "null"
+        if let state, let saved = try? Data(contentsOf: state.appendingPathComponent("reading-preferences.json")),
+            let preferences = ReadingPreferences.validated(saved),
+            let encoded = try? JSONEncoder().encode(preferences) {
+            reading = String(decoding: encoded, as: UTF8.self)
+        }
         config.userContentController.addUserScript(WKUserScript(
             source: """
             if (location.origin === "\(address.absoluteString)") {
                 const mode = "\(appearanceMode)";
-                Object.defineProperty(window, "labpilotDesktop", { value: Object.freeze({ token: "\(token)", appearance: mode }) });
+                Object.defineProperty(window, "labpilotDesktop", { value: Object.freeze({
+                    token: "\(token)", appearance: mode, reading: \(reading)
+                }) });
                 const color = mode === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
                 const apply = () => {
                     if (!document.documentElement) return false;
@@ -256,14 +281,28 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
         replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.name == "saveAppearance", message.frameInfo.isMainFrame, message.webView === webView,
+        guard message.frameInfo.isMainFrame, message.webView === webView,
             let state, let origin, message.frameInfo.securityOrigin.host == "127.0.0.1",
-            message.frameInfo.securityOrigin.protocol == "http", message.frameInfo.securityOrigin.port == origin.port,
-            let mode = message.body as? String, ["system", "light", "dark"].contains(mode) else {
+            message.frameInfo.securityOrigin.protocol == "http", message.frameInfo.securityOrigin.port == origin.port else {
             replyHandler(nil, "无效的外观设置。")
             return
         }
         do {
+            if message.name == "saveReadingPreferences" {
+                guard let fields = message.body as? [String: Any], fields.count == 3,
+                    let preferences = ReadingPreferences.validated(try JSONSerialization.data(withJSONObject: fields)) else {
+                    replyHandler(nil, "无效的阅读设置。")
+                    return
+                }
+                try JSONEncoder().encode(preferences).write(to: state.appendingPathComponent("reading-preferences.json"), options: .atomic)
+                replyHandler(true, nil)
+                return
+            }
+            guard message.name == "saveAppearance", let mode = message.body as? String,
+                ["system", "light", "dark"].contains(mode) else {
+                replyHandler(nil, "无效的外观设置。")
+                return
+            }
             try mode.write(to: state.appendingPathComponent("appearance"), atomically: true, encoding: .utf8)
             appearanceMode = mode
             applyAppearance()
