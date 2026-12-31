@@ -24,11 +24,11 @@ export class DesktopLocalStore {
     return this.read();
   }
 
-  update(key, value, validate) {
+  update(key, value, beforeWrite, previousKey = key) {
     const operation = this.queue.then(async () => {
       const saved = await this.read();
-      if (validate) validate(saved.find(item => item.key === key)?.value);
-      const values = saved.filter(item => item.key !== key);
+      if (beforeWrite) await beforeWrite(saved.find(item => item.key === key)?.value);
+      const values = saved.filter(item => item.key !== key && item.key !== previousKey);
       if (value !== null) values.push({ key, value });
       await this.write(this.path, values.slice(-this.limit), 0o600);
     });

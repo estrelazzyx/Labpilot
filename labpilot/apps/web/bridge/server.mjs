@@ -79,9 +79,21 @@ const readDesktopSpaces = async () => {
     return Array.isArray(saved) ? saved.filter(view => view && typeof view.project === "string") : [];
   } catch { return []; }
 };
-const persistDesktopLocation = (view, active) => {
+const persistDesktopLocation = (view, active, expectedDraft) => {
   const operation = desktopWrite.then(async () => {
-    const views = (await readDesktopSpaces()).filter(item => item.project !== view.project || spaceOf(item) !== spaceOf(view));
+    const savedViews = await readDesktopSpaces();
+    const sameSpace = item => item.project === view.project && spaceOf(item) === spaceOf(view);
+    if (expectedDraft) {
+      // Another window may have opened a new draft or switched workspaces while the retry ran.
+      const matches = item => item.project === view.project && item.kind === expectedDraft.kind &&
+        item.draftId === draftIds.get(expectedDraft);
+      const prior = savedViews.find(sameSpace);
+      if (prior && !matches(prior)) return;
+      try { active = matches(JSON.parse(await readFile(desktopViewFile, "utf8"))); }
+      catch (error) { if (error.code !== "ENOENT") throw error; }
+      await checkedSession(storage, view.project, view.session);
+    }
+    const views = savedViews.filter(item => !sameSpace(item));
     const saved = draftIds.has(view) ? { ...view, draftId: draftIds.get(view) } : view;
     await writeJsonAtomic(desktopSpacesFile, [...views.slice(-79), saved], 0o600);
     if (active) await writeJsonAtomic(desktopViewFile, saved, 0o600);
@@ -244,6 +256,7 @@ async function connectWorkspace(socket) {
   let partial;
   let runKey;
   let runRecord;
+  let retryDraft;
   let checkpointTimer;
   let interruptedRecord;
   let interrupted = false;
@@ -259,13 +272,17 @@ async function connectWorkspace(socket) {
     if (!runKey) return;
     const key = runKey;
     const retained = runRecord?.failed ? { ...runRecord } : null;
+    // Save the session before dropping the checkpoint, even if no client can send desktop_visit.
+    const sessionSaved = retryDraft?.completed && !retained && persistDesktopLocation(
+      { kind: "session", project, session: runRecord.session }, desktopView === retryDraft.view, retryDraft.view);
+    retryDraft = undefined;
     runKey = undefined;
     runRecord = undefined;
     clearTimeout(checkpointTimer);
     checkpointTimer = undefined;
     activeOrdinary.delete(key);
     socket.scheduleExpiry?.();
-    void runs.update(key, retained).catch(() => {});
+    void runs.update(key, retained, () => sessionSaved).catch(() => {});
   };
   const desktopLocations = () => ({ desktopView, desktopDialogue, desktopTeam });
   let currentSession;
@@ -400,6 +417,7 @@ async function connectWorkspace(socket) {
               }
             }
             if (payload.type === "message_end" && payload.message?.role === "assistant") {
+              if (retryDraft) retryDraft.completed = ["stop", "length"].includes(payload.message.stopReason);
               if (runRecord && payload.message.stopReason === "error") {
                 checkpoint();
                 runRecord.failed = true;
@@ -467,16 +485,19 @@ async function connectWorkspace(socket) {
   const restoreDialogue = async view => {
     const session = await sessionPath(view);
     if (!socket.isRetained || !view) return { view, session };
-    const record = (await runs.list()).findLast(({ key, value }) =>
+    const entry = (await runs.list()).findLast(({ key, value }) =>
       value.project === view.project && (value.boot !== boot || !activeOrdinary.has(key)) &&
       (view.kind === "session" ? value.session === view.session :
-        value.viewKind === view.kind && value.draftId === draftIds.get(view)))?.value;
+        value.viewKind === view.kind && value.draftId === draftIds.get(view)));
+    const record = entry?.value;
     if (record?.session && !session) {
       try {
         const recovered = { kind: "session", project: view.project, session: record.session };
         return { view: recovered, session: await sessionPath(recovered), record };
       } catch (error) {
         if (error.code !== "ENOENT") return { view };
+        // Retrying an unfiled first reply will use a different session name and checkpoint key.
+        return { view, record: { ...record, previousKey: entry.key } };
       }
     }
     return { view, session, record };
@@ -894,7 +915,9 @@ async function connectWorkspace(socket) {
             if (activeOrdinary.size >= MAX_ACTIVE_ORDINARY || activeOrdinary.has(key)) throw new Error("此会话已有回复或已到达并行上限。");
             activeOrdinary.add(key);
             const record = { project, session, viewKind: desktopDialogue?.kind, draftId: draftIds.get(desktopDialogue), boot, started: Date.now() };
-            try { await runs.update(key, record); }
+            const previousKey = !library && isBlankDialogue(desktopDialogue) && interruptedRecord?.session === session
+              ? interruptedRecord?.previousKey : undefined;
+            try { await runs.update(key, record, undefined, previousKey); }
             catch (error) { activeOrdinary.delete(key); throw error; }
             if (closed) {
               activeOrdinary.delete(key);
@@ -903,6 +926,7 @@ async function connectWorkspace(socket) {
             }
             runKey = key;
             runRecord = record;
+            if (previousKey) retryDraft = { view: desktopDialogue };
             if (interruptedRecord) socket.updateReady({ interrupted: false });
             interruptedRecord = undefined;
             submissions.set(command.submission, { rpcId: command.id });
