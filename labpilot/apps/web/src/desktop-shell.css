@@ -319,6 +319,8 @@
 }
 @media (max-width: 850px) {
   [data-desktop] { --workspace-header: 50px; --workspace-gutter: 12px; }
+  /* A width transition moves the toggle and rewraps rows while the drawer is already clickable. */
+  [data-desktop] .app-sidebar { transition: none; }
   [data-desktop] .app-sidebar:not(.collapsed) { width: min(260px, calc(100vw - 38px)); }
   [data-desktop] .app-sidebar.collapsed { width: 48px; flex-basis: 48px; }
   [data-desktop] .app-sidebar:not(.collapsed) ~ .chat-shell { margin-inline-start: 0; }
