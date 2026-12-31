@@ -248,9 +248,12 @@ export async function runTeamBrowser({ fixtureName, captures, onModel, exercise,
     assert.equal(navigation.errorText, undefined);
     const has = selector => evaluate("Boolean(document.querySelector(" + JSON.stringify(selector) + "))");
     const click = async selector => {
-      const hit = await evaluate(`(() => {
+      const hit = await evaluate(`(async () => {
         const element = document.querySelector(${JSON.stringify(selector)});
+        const before = element.getBoundingClientRect().top;
         element.scrollIntoView({ block: "center" });
+        // Let scroll handlers and pending transcript updates settle before sampling the click point.
+        if (!document.hidden && element.getBoundingClientRect().top !== before) await new Promise(requestAnimationFrame);
         const bounds = element.getBoundingClientRect();
         const x = bounds.x + bounds.width / 2;
         const y = bounds.y + bounds.height / 2;
