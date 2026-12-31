@@ -130,7 +130,8 @@ export function DialogueReply({ text, onHandoff }: { text: string; onHandoff?: (
 
   return <>
     <div ref={source} className="dialogue-reply-text" data-rich={rich} data-folded={!rich && folded} data-clipped={rich && folded}>
-      {rich ? formatted : text}
+      {/* WebKit skips custom highlights on bare text inside the clamped block. */}
+      {rich ? formatted : <span>{text}</span>}
     </div>
     <div className="reply-actions">
       {overflows && <button className="dialogue-fold" type="button" aria-expanded={expanded}

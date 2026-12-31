@@ -81,6 +81,7 @@ import "./desktop-shell.css";
 import "./workbench-surfaces.css";
 import "./team-navigation.css";
 import "./mac-workbench.css";
+import { useDialogueFind } from "./DialogueFind";
 
 const desktopTools = [["context", "上下文"], ["knowledge", "知识库"], ["git", "Git 改动"]] as const;
 const webTools = [["terminal", "终端"], ["connection", "连接"], ["context", "上下文"], ["knowledge", "知识库"]] as const;
@@ -967,6 +968,8 @@ export default function App() {
   const launchTask = desktop && messages.length === 0 && !library;
   const activeProjectName = currentGroup?.title || project.split("/").filter(Boolean).at(-1);
 
+  const finder = useDialogueFind(desktop && !showTeams && !navigating && !sidebarDrawer && messages.length > 0,
+    draftScope, chatScroll, followsLatest);
   const measuredChat = useRef({ width: 0, height: 0 });
   const draftViewport = useRef({ width: 0, height: 0, overflow: 0, atEnd: true });
   const draftAtEnd = useCallback((field: HTMLTextAreaElement) => {
@@ -1117,6 +1120,7 @@ export default function App() {
       </div> : <>{projectPicker}<span className="header-divider" /><span className="chat-title">
         {showTeams ? "团队工作台" : library?.name || state?.sessionName || "新任务"}
       </span></>}</div><div className="header-actions">{desktop && <>
+        {finder.button}
         <div className="workbench-activity" role="group" aria-label="会话面板">
           {showTeams && <div className="workbench-reports" ref={setTeamReportTarget} />}
           <button ref={runTrigger} className="desktop-run-trigger" type="button" aria-expanded={showRunCenter}
@@ -1171,9 +1175,10 @@ export default function App() {
       </div>}
       <div className="desktop-dialogue-surface" data-launch-task={launchTask}
         data-docked={composerDocked} hidden={showTeams}>
+      {finder.bar}
       <section ref={chatScroll} className="chat-scroll" aria-label="普通对话" onScroll={event => {
         const pane = event.currentTarget;
-        if (!pane.clientHeight) return;
+        if (finder.active || !pane.clientHeight) return;
         // A pending scroll event may see the new window size before ResizeObserver adjusts the bottom.
         if (desktop && followsLatest.current && (pane.clientWidth !== measuredChat.current.width ||
           pane.clientHeight !== measuredChat.current.height)) return;
@@ -1203,9 +1208,9 @@ export default function App() {
               onHandoff={desktop && connected && !library && !state?.isStreaming && !navigating && message.dialogueHandoffRef ? setHandoffSource : undefined} />)}</div>}
       </section>
       <footer className="composer-area" inert={desktop && navigating} aria-busy={desktop && navigating}>
-        {(showLatest || reconnecting || state?.isStreaming) && <div className="dialogue-live">
+        {((showLatest && !finder.active) || reconnecting || state?.isStreaming) && <div className="dialogue-live">
           <span role="status">{reconnecting ? "连接已断开，正在重连…" : state?.isStreaming ? "正在生成回复" : ""}</span>
-          {showLatest && <button type="button" onClick={() => {
+          {showLatest && !finder.active && <button type="button" onClick={() => {
             followsLatest.current = true;
             setShowLatest(false);
             if (chatScroll.current) chatScroll.current.scrollTop = chatScroll.current.scrollHeight;
