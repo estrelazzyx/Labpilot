@@ -106,8 +106,19 @@
 .knowledge-panel ul { padding: 0; list-style: none; }
 .knowledge-panel li { padding-block: 5px; }
 .knowledge-panel li svg { color: var(--wb-muted); flex: none; }
-.knowledge-panel [role=alert] { color: var(--wb-error); }
-.knowledge-panel [role=status] { color: var(--wb-muted); }
+.knowledge-panel .knowledge-feedback {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--wb-text);
+  background: var(--wb-raised);
+  scroll-margin-block: 10px;
+}
+.knowledge-panel .knowledge-feedback[role=alert] { color: var(--wb-error); background: var(--wb-error-bg); }
+.knowledge-import .knowledge-feedback[role=status] { color: var(--wb-success); }
+.knowledge-panel .knowledge-feedback:has(+ .knowledge-sources) { scroll-margin-block-end: min(32vh, 150px); }
+.knowledge-panel .knowledge-sources { margin-top: 0; }
+.knowledge-panel .knowledge-sources details { scroll-margin-block: 8px; }
+.knowledge-panel .knowledge-sources pre { max-height: none; overflow: visible; }
 .knowledge-sources summary { overflow-wrap: anywhere; }
 .knowledge-sources {
   display: grid;
