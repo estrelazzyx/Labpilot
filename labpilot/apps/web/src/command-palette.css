@@ -61,6 +61,14 @@
 }
 [data-desktop] .desktop-palette [role=option] svg { color: var(--wb-muted); flex-shrink: 0; }
 [data-desktop] .desktop-palette [role=option] strong { font-weight: 510; line-height: 1.5; }
+[data-desktop] .palette-project-folder {
+  display: block;
+  color: var(--wb-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 [data-desktop] .desktop-palette [role=option][aria-selected=true] :is(svg, strong) { color: var(--wb-accent); }
 [data-desktop] .desktop-palette [role=option] small { font-size: 12px; line-height: 1.4; }
 [data-desktop] .desktop-palette .palette-empty {

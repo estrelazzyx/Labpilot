@@ -20,6 +20,25 @@ const categoryPrompts: Record<Category, string> = {
 const itemId = (target: DesktopView) => target.kind === "session" ? target.project + "/" + target.session
   : target.kind === "team" ? target.project + "/" + target.teamId + "/" + (target.chatId ?? "") : target.project;
 
+function projectFolders(groups: DesktopGroup[]) {
+  const byName = new Map<string, string[]>();
+  for (const { title, project } of groups) {
+    const paths = byName.get(title);
+    if (paths) paths.push(project);
+    else byName.set(title, [project]);
+  }
+  const folders = new Map<string, string>();
+  for (const paths of byName.values()) {
+    if (paths.length < 2) continue;
+    // Remove shared ancestors, leaving at least one parent even for nested projects.
+    const parents = paths.map(path => path.split("/").slice(0, -1));
+    let start = 0;
+    while (parents.every(parts => start < parts.length - 1 && parts[start] === parents[0][start])) start++;
+    paths.forEach((path, i) => folders.set(path, parents[i].slice(start).join("/") || "/"));
+  }
+  return folders;
+}
+
 const formatTime = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const formatDate = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
 
@@ -132,7 +151,8 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
     ...(reports ? [{ id: "reports", title: "查看团队汇报", detail: "命令", category: "command", action: { kind: "reports" }, keywords: "收件箱 report" } as const] : []),
     { id: "settings", title: "打开设置", detail: "命令", category: "command", action: { kind: "settings" }, keywords: "偏好 settings 模型" },
   ];
-  const projectItems: Item[] = groups.map(item => ({ id: "project/" + item.project, title: item.title,
+  const folders = useMemo(() => projectFolders(groups), [groups]);
+  const projectItems: Item[] = groups.map(item => ({ id: "project/" + item.project, title: item.title, keywords: item.project,
     detail: item.project === project ? "当前项目" : "项目", category: "project", action: { kind: "project", project: item.project } }));
   const threads: Item[] = (group?.entries ?? []).filter(entry => !entry.archived).map(entry => ({
     id: itemId(entry), title: entry.title, detail: entry.kind === "team" ? (entry.chatId ? entry.teamName ?? "团队会话" : "团队") : "普通对话",
@@ -166,7 +186,8 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
       <div className="palette-search"><Search size={19} aria-hidden="true" />
         <input ref={input} type="search" role="combobox" aria-label={categoryPrompts[category]}
         aria-autocomplete="list" aria-expanded="true" aria-controls="desktop-palette-results" aria-activedescendant={matches.length ? "desktop-result-" + active : undefined}
-        placeholder={categoryPrompts[category]} value={query} onChange={event => { setQuery(event.target.value); setPosition(0); }}
+        placeholder={category === "project" ? "搜索项目名称或路径" : categoryPrompts[category]}
+        value={query} onChange={event => { setQuery(event.target.value); setPosition(0); }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
           if (matches.length && (event.key === "PageDown" || event.key === "PageUp")) {
@@ -200,11 +221,15 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
             : item.action.kind === "deliverables" ? PackageCheck : item.action.kind === "reports" ? Inbox
             : item.action.kind === "team_home" ? Users : item.category === "project" ? Folder
             : item.category === "team" ? ("chatId" in item.action ? UserRound : Users) : MessageSquare;
-          return <button key={item.id} id={"desktop-result-" + index} type="button" role="option"
+          const path = item.action.kind === "project" ? item.action.project : undefined;
+          const folder = path && folders.get(path);
+          return <button key={item.id} id={"desktop-result-" + index} type="button" role="option" title={path}
             aria-selected={index === active} tabIndex={-1} disabled={busy} onMouseMove={event => {
               if (event.movementX || event.movementY) setPosition(index);
             }} onClick={() => onAction(item.action)}>
-            <Icon size={16} aria-hidden="true" /><strong title={item.title}>{item.title}</strong><small title={item.detail}>{item.detail}</small>
+            <Icon size={16} aria-hidden="true" />
+            <strong title={path ?? item.title}>{item.title}{folder && <span className="palette-project-folder">{folder}</span>}</strong>
+            <small title={item.detail}>{item.detail}</small>
           </button>;
         })}
         {!matches.length && <p className="palette-empty"><SearchX size={23} aria-hidden="true" />
