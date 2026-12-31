@@ -97,10 +97,29 @@ await runTeamBrowser({
     assert.ok(await evaluate('!CSS.highlights.has("dialogue-current") && !document.querySelector("[data-find-active]")'));
     assert.equal(await evaluate('document.querySelector(".composer textarea").value'), "草稿里的对照组不参与查找");
     assert.ok(Math.abs(await evaluate('document.querySelector(".chat-scroll").scrollTop') - before) < 2, "Reading position lost");
+    // Crossing into the drawer layout must not open it, even for a frame.
+    await key("f", "KeyF", 70, 4);
+    await until(() => has(field + ":focus"), "Could not search across a resize");
+    await term("对照组");
+    await match(1, 3, "对照组");
+    await key("Enter", "Enter", 13);
+    await match(2, 3, "对照组");
+    await evaluate(`(() => {
+      window.drawerActivated = false;
+      window.drawerWatch = new MutationObserver(() => {
+        if (document.querySelector(".chat-shell[inert]")) window.drawerActivated = true;
+      });
+      window.drawerWatch.observe(document.querySelector(".chat-shell"), { attributes: true, attributeFilter: ["inert"] });
+    })()`);
     await cdp("Emulation.setDeviceMetricsOverride", { width: 700, height: 492, deviceScaleFactor: 1, mobile: false });
     await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
     await until(async () => await has(".app-sidebar.collapsed") && await has(".dialogue-find-trigger:enabled") &&
       await has("html[data-theme=dark]"), "Compact view did not settle");
+    assert.equal(await evaluate("window.drawerWatch.disconnect(); window.drawerActivated"), false, "Resize opened the drawer");
+    assert.ok(await has(field + ":focus"), "Resize lost the active search");
+    await match(2, 3, "对照组");
+    await key("Escape", "Escape", 27);
+    await until(() => has(draft + ":focus"), "Resize lost the return target");
     await click(".dialogue-find-trigger");
     await until(() => has(field + ":focus"), "Find button did not work");
     await term("对照组");
@@ -127,6 +146,6 @@ await runTeamBrowser({
     await term("对照组");
     await click(".new-chat");
     await until(async () => await has(".new-chat:enabled") && !await has(field), "Search leaked into a new draft");
-    console.log(JSON.stringify({ matches: 3, wraps: true, clipped: true, rich: true, code: true, sent: false }));
+    console.log(JSON.stringify({ matches: 3, wraps: true, clipped: true, rich: true, code: true, resize: true, sent: false }));
   },
 });
