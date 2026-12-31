@@ -133,6 +133,7 @@ CHECK_EMPTY_MODELS
   exit 0
 fi
 if [[ $mode == terminal-* ]]; then
+  codesign --verify --strict "$app"
   for shot in "$state"/Terminal-*.png; do if [[ -f "$shot" ]]; then cp "$shot" "$output/"; fi; done
   cp "$state/first.json" "$output/$mode-first.json"
   if [[ $mode == terminal-release ]]; then cp "$state/restart.json" "$output/$mode-restart.json"; fi

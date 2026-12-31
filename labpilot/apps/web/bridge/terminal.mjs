@@ -45,7 +45,8 @@ export function createTerminal({ cwd, desktop = false, onEvent }) {
         delete env.LABPILOT_AUTH_TOKEN;
         delete env.LABPILOT_API_TOKEN;
         delete env.LABPILOT_PERMISSION_FILE;
-        const child = spawn(process.env.LABPILOT_PYTHON ?? "python3", ["-I", "-u", helper, String(size.cols), String(size.rows)], {
+        // Isolated Python ignores PYTHONDONTWRITEBYTECODE. Keep the signed app bundle read-only.
+        const child = spawn(process.env.LABPILOT_PYTHON ?? "python3", ["-I", "-B", "-u", helper, String(size.cols), String(size.rows)], {
           cwd, env, stdio: ["pipe", "pipe", "pipe"],
         });
         let resolveDone;
