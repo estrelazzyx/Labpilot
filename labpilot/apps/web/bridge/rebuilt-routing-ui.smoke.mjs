@@ -140,8 +140,11 @@ await runTeamBrowser({
       releaseFirstSplit();
       throw error;
     }
+    const turn = await evaluate("document.querySelector('.team-workflow-board').dataset.workflowTurn");
+    const origin = await evaluate("performance.timeOrigin");
     try { await restartBridge(); } finally { releaseFirstSplit(); }
     await cdp("Page.reload");
+    await until(() => evaluate("performance.timeOrigin !== " + origin), "A fresh page did not load");
     const runs = aria("运行中心");
     await until(ready("button" + runs + ":not(:disabled)"), "Run Center missing after reconnect");
     await click("button" + runs);
@@ -155,19 +158,24 @@ await runTeamBrowser({
     await cdp("Emulation.setDeviceMetricsOverride", { width: 760, height: 568, deviceScaleFactor: 1, mobile: false });
     await capture("05-窄窗中断与已提交交付");
     await click(".run-open-origin");
-    const continueButton = '.team-workflow-board[data-workflow-status="interrupted"] .team-workflow-controls button.primary';
-    await until(ready(continueButton), "Original run did not open at resume control");
-    await click(continueButton);
-    await until(ready('.team-workflow-board[data-workflow-status="completed"]'), "Resumed task did not complete");
-    await click(".team-workflow-board .workflow-evidence button");
-    await until(async () => await read(".team-workflow-board .workflow-evidence pre") === excerpt, "Versioned reference did not open");
+    const original = '.team-workflow-board[data-workflow-turn="' + turn + '"]';
+    const interrupted = original + '[data-workflow-status="interrupted"]';
+    await until(ready(interrupted + " .team-workflow-controls"), "The interrupted task did not reopen");
+    // The second provider may have received the excerpt. It must not be sent again.
+    assert.match(await read(interrupted), /请求可能已发送，结果未知/);
+    assert.equal(await has(interrupted + " .team-workflow-controls button.primary"), false);
+    await click(interrupted + " .workflow-evidence button");
+    await until(async () => await read(interrupted + " .workflow-evidence pre") === excerpt, "Versioned reference did not open");
+    await capture("06-中断任务与已授权原文");
+    const cancel = interrupted + " .team-workflow-controls button";
+    assert.equal(await read(cancel), "取消工作流");
+    await click(cancel);
+    await until(ready(original + '[data-workflow-status="cancelled"]'), "Interrupted run was not cancelled");
     assert.deepEqual(calls.filter(row => row.phase.startsWith("TEAM_WORKFLOW")).map(row => [row.phase, row.role, row.model]), [
-      ["TEAM_WORKFLOW_PLAN", "main", "fixture-a"], ["TEAM_WORKFLOW_TASK", "papers", "fixture-a"],
-      ["TEAM_WORKFLOW_TASK", "splits", "fixture-b"], ["TEAM_WORKFLOW_TASK", "splits", "fixture-b"], ["TEAM_WORKFLOW_REVIEW", "independent-review", "fixture-b"],
-      ["TEAM_WORKFLOW_REPORT", "main", "fixture-a"],
+      ["TEAM_WORKFLOW_REPORT", "main", "fixture-a"], ["TEAM_WORKFLOW_PLAN", "main", "fixture-a"],
+      ["TEAM_WORKFLOW_TASK", "papers", "fixture-a"], ["TEAM_WORKFLOW_TASK", "splits", "fixture-b"],
     ]);
     assert.equal(calls.filter(row => row.phase === "TEAM_MATERIAL_REQUIREMENTS").length, 3);
-    await capture("06-已完成任务与原文");
-    console.log(JSON.stringify({ calls, zeroExecutionCallsBeforeConfirm: true, originalCitation: true, resumedCommittedTasks: 1 }));
+    console.log(JSON.stringify({ calls, zeroExecutionCallsBeforeConfirm: true, originalCitation: true, committedTasks: 1, noReplay: true }));
   },
 });

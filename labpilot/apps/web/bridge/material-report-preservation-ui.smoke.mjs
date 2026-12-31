@@ -10,6 +10,7 @@ const conflict = scenario === "conflict";
 const changedScope = scenario === "scope";
 const control = scenario === "control";
 const beforeFix = process.env.LABPILOT_EXPECT_052 === "1";
+const legacyReasons = process.env.LABPILOT_EXPECT_0521 === "1";
 const repair = !rejects && !conflict && !control;
 const captures = process.env.LABPILOT_REBUILT_CAPTURES;
 if (captures) await mkdir(captures, { recursive: true });
@@ -183,7 +184,14 @@ await runTeamBrowser({
       const reportLine = "证据不足 · 模型判断，待核对 · " + limit + " [" + limitRef + "]";
       assert.equal(markdown.includes(reportLine), kept);
       const reasonPreserved = markdown.includes(explanation);
-      assert.equal(reasonPreserved, kept && !beforeFix);
+      // 0.52.1 exported the model's unreviewed rationale. Current reports keep it in the baseline only.
+      assert.equal(reasonPreserved, kept && !beforeFix && legacyReasons);
+      if (kept && !beforeFix && !legacyReasons) {
+        const baseline = board + " .workflow-material-baseline";
+        if (!await has(baseline + "[open]")) await click(baseline + " summary");
+        assert.match(await read(baseline), /模型原判断，未核实/);
+        assert.ok((await read(baseline)).includes(explanation));
+      }
       assert.match(markdown, /81\/90/);
       assert.doesNotMatch(markdown, /27\/90|覆盖 B 组/);
       const download = await mkdtemp(join(tmpdir(), "labpilot-export-"));
