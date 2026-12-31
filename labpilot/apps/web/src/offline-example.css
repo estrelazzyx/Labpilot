@@ -1,0 +1,102 @@
+.offline-research-example[open] {
+  width: min(640px, calc(100vw - 28px));
+  height: fit-content;
+  margin: auto;
+  border-radius: 16px;
+  line-height: 1.55;
+}
+.offline-research-example header { gap: 12px; padding: 18px 21px; }
+.offline-research-example .example-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--wb-selected);
+  color: var(--wb-accent);
+}
+.offline-research-example header p, .offline-research-example #offline-example-notice {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--wb-muted);
+}
+.offline-research-example .handoff-icon { margin-inline-start: auto; border: none; color: var(--wb-muted); }
+.offline-research-example .handoff-body {
+  align-content: start;
+  gap: 14px;
+  padding: 16px 21px 20px;
+  overscroll-behavior: contain;
+}
+.offline-research-example .material-claims {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.offline-research-example .material-claims > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 15px 16px 11px;
+  margin: 0;
+  min-width: 0;
+  background: var(--wb-page);
+  border: 1px solid var(--wb-border);
+  border-radius: 12px;
+}
+.offline-research-example li > small:first-child {
+  justify-self: start;
+  padding: 3px 8px;
+  color: var(--wb-warning);
+  background: var(--wb-warning-bg);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.offline-research-example li[data-assessment=conflict] > small:first-child {
+  color: var(--wb-error);
+  background: var(--wb-error-bg);
+}
+.offline-research-example li > small:not(:first-child) { grid-area: 1 / 2; font-size: 12px; }
+.offline-research-example li > :is(strong, p, section) { grid-column: 1 / -1; }
+.offline-research-example li > strong { font-size: 15px; margin-top: 2px; }
+.offline-research-example .material-claims p { margin: 0; color: var(--wb-muted); }
+.offline-research-example .workflow-evidence { margin: 4px 0 0; }
+.offline-research-example .workflow-evidence article {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0 0;
+}
+.offline-research-example .workflow-evidence strong { color: var(--wb-muted); font-weight: 500; }
+.offline-research-example .workflow-evidence button {
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--wb-accent);
+  background: var(--wb-selected);
+  border: 0;
+}
+.offline-research-example .workflow-evidence pre {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.offline-research-example mark {
+  background: color-mix(in srgb, var(--wb-accent) 17%, transparent);
+  color: var(--wb-text);
+  font-weight: 600;
+}
+.offline-research-example footer { padding: 12px 21px; }
+.offline-research-example footer button { min-height: 34px; padding-inline: 13px; border-radius: 8px; }
+.offline-research-example button:not(.handoff-primary):hover { background: var(--wb-raised); }
+@media (max-height: 660px) {
+  .offline-research-example header, .offline-research-example footer { padding-block: 9px; }
+  .offline-research-example .handoff-body { gap: 8px; padding-block: 8px; }
+  .offline-research-example .material-claims { gap: 8px; }
+  .offline-research-example .material-claims > li { gap: 3px 8px; padding-block: 9px 7px; }
+  .offline-research-example .workflow-evidence article { padding-top: 4px; }
+}
