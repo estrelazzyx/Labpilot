@@ -46,7 +46,7 @@ async function sessionTitle(path, fallback) {
   } finally { await file.close(); }
 }
 
-export async function desktopIndex(storage, projectRegistry, store) {
+export async function desktopIndex(storage, projectRegistry, store, dialogue) {
   const grouped = [];
   for (const project of [...projectRegistry].slice(0, 40)) {
     const sessions = [];
@@ -65,8 +65,16 @@ export async function desktopIndex(storage, projectRegistry, store) {
         }));
       }
       candidates.sort((a, b) => b.modified - a.modified || b.name.localeCompare(a.name));
-      for (const { name, path, modified } of candidates) {
-        if (sessions.length === SESSION_LIMIT) break;
+      let currentIndex = dialogue?.kind === "session" && dialogue.project === project
+        ? candidates.findIndex(candidate => candidate.name === dialogue.session) : -1;
+      for (let i = 0; i < candidates.length && sessions.length < SESSION_LIMIT; i++) {
+        // Reserve the last visible slot for a restored conversation, counting only readable titles.
+        if (sessions.length === SESSION_LIMIT - 1 && currentIndex > i) {
+          const [current] = candidates.splice(currentIndex, 1);
+          candidates.splice(i, 0, current);
+          currentIndex = -1;
+        }
+        const { name, path, modified } = candidates[i];
         try {
           sessions.push({ kind: "session", project, session: name, title: await sessionTitle(path, "未命名会话"), modified });
         } catch { /* A removed or unreadable file cannot be navigated to. */ }

@@ -638,7 +638,7 @@ async function connectWorkspace(socket) {
             return;
           }
           if (command.type === "desktop_run_index") { respond(teamService().runIndex(projectRegistry, command.filter)); return; }
-          if (command.type === "desktop_index") { respond(await desktopIndex(storage, projectRegistry, teamService().store)); return; }
+          if (command.type === "desktop_index") { respond(await desktopIndex(storage, projectRegistry, teamService().store, desktopDialogue)); return; }
           if (command.type === "desktop_draft_get" || command.type === "desktop_draft_put") {
             const key = command.key;
             if (!Array.isArray(key) || key[1] !== project) throw new Error("草稿不属于当前项目。");
