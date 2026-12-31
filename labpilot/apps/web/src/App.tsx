@@ -111,6 +111,7 @@ export default function App() {
   const dialogueDrafts = useRef(new Map<string, { input: string; images: ImageContent[] }>());
   const desktopReady = useRef(false);
   const navigationLock = useRef(false);
+  const focusNewDraft = useRef(false);
   const paletteTrigger = useRef<HTMLButtonElement>(null);
   const paletteReturn = useRef<HTMLElement | null>(null);
   const runTrigger = useRef<HTMLButtonElement>(null);
@@ -229,6 +230,7 @@ export default function App() {
   const followsLatest = useRef(true);
   const [showLatest, setShowLatest] = useState(false);
   const editInput = (text: string) => {
+    if (desktop && navigationLock.current) return;
     currentDraft.current = { ...currentDraft.current, input: text };
     setInput(text);
     draftWriter.current(text);
@@ -842,10 +844,20 @@ export default function App() {
       setError((failure as Error).message);
     }
   };
+  // desktop_open is acknowledged before the new conversation is ready to save drafts.
+  useLayoutEffect(() => {
+    if (navigating || !focusNewDraft.current) return;
+    focusNewDraft.current = false;
+    if (connected && !showTeams && desktopDialogue.current?.kind === "draft") {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [connected, navigating, showTeams]);
+
   const navigateDesktop = async (target: DesktopView, workflowTurn?: string, reportId?: string) => {
     const preservesRpc = desktopSpace(target) === "team" && target.project === project;
     if (!connected || navigationLock.current || (!preservesRpc && (sending || state?.isStreaming))) return;
     navigationLock.current = true;
+    focusNewDraft.current = target.kind === "draft";
     setNavigating(true);
     setError("");
     try {
@@ -855,9 +867,10 @@ export default function App() {
       setWorkflowTarget(workflowTurn && target.kind === "team" && target.chatId
         ? { project: target.project, teamId: target.teamId, chatId: target.chatId, turn: workflowTurn } : undefined);
       setShowRunCenter(false);
-      closePalette();
-      if (target.kind === "draft") requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+      if (target.kind === "draft") setPalette(false);
+      else closePalette();
     } catch (failure) {
+      focusNewDraft.current = false;
       navigationLock.current = false;
       setNavigating(false);
       closePalette();
@@ -1081,7 +1094,7 @@ export default function App() {
           onOpenWorkflow={receipt => void navigateDesktop(receipt.view, receipt.turn)}
           onHandoff={desktop && connected && !library && !state?.isStreaming && !navigating && message.dialogueHandoffRef ? setHandoffSource : undefined} />)}</div>}
       </section>
-      <footer className="composer-area">
+      <footer className="composer-area" inert={desktop && navigating} aria-busy={desktop && navigating}>
         {(showLatest || reconnecting || state?.isStreaming) && <div className="dialogue-live">
           <span role="status">{reconnecting ? "连接已断开，正在重连…" : state?.isStreaming ? "正在生成回复" : ""}</span>
           {showLatest && <button type="button" onClick={() => {
