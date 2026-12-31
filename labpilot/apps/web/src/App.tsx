@@ -1078,10 +1078,10 @@ export default function App() {
         {showTeams ? "团队工作台" : library?.name || state?.sessionName || "新任务"}
       </span></>}</div><div className="header-actions">{desktop && <>
         <div className="workbench-activity" role="group" aria-label="会话面板">
+          {showTeams && <div className="workbench-reports" ref={setTeamReportTarget} />}
           <button ref={runTrigger} className="desktop-run-trigger" type="button" aria-expanded={showRunCenter}
             aria-controls={showRunCenter ? "workbench-run-panel" : undefined} aria-label="运行中心" title="运行中心"
             onClick={showRunCenter ? closeRuns : openRuns}><ListChecks size={17} aria-hidden="true" /><span>运行中心</span></button>
-          {showTeams && <div className="workbench-reports" ref={setTeamReportTarget} />}
         </div>
       </>}
       {!desktop && showTeams && <div ref={setTeamReportTarget} />}
