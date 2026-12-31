@@ -246,21 +246,27 @@ export class TeamStore {
     }
   }
 
-  runCandidates(project, finished) {
+  runCandidates(project, filter) {
+    // Check ownership separately from capped history. The service reconciles lost owners as interrupted.
     return this.db.prepare(`
-      WITH runs(kind, teamId, chatId, title, turn, updated, status) AS (
-        SELECT 'dialogue', teams.id, chats.id, CASE WHEN chats.role='main' THEN chats.title ELSE '角色私聊' END, d.turn, d.updated, json_extract(d.data,'$.status')
-          FROM team_dialogues d JOIN chats ON chats.id=d.chat JOIN teams ON teams.id=chats.team WHERE teams.project=?
+      WITH runs(kind, teamId, chatId, title, turn, updated, status, owned) AS (
+        SELECT 'dialogue', teams.id, chats.id, CASE WHEN chats.role='main' THEN chats.title ELSE '角色私聊' END,
+          d.turn, d.updated, json_extract(d.data,'$.status'), d.owner IS NOT NULL
+          FROM team_dialogues d JOIN chats ON chats.id=d.chat JOIN teams ON teams.id=chats.team WHERE teams.project=:project
         UNION ALL
         SELECT 'workflow', teams.id, chats.id, chats.title, w.turn, coalesce(
           (SELECT json_extract(e.data,'$.at') FROM workflow_events e WHERE e.chat=w.chat AND e.turn=w.turn ORDER BY e.seq DESC LIMIT 1),
-          chats.updated), json_extract(w.data,'$.status')
-          FROM team_workflows w JOIN chats ON chats.id=w.chat JOIN teams ON teams.id=chats.team WHERE teams.project=?
+          chats.updated), json_extract(w.data,'$.status'), x.owner IS NOT NULL
+          FROM team_workflows w JOIN chats ON chats.id=w.chat JOIN teams ON teams.id=chats.team
+          LEFT JOIN workflow_execution x ON x.chat=w.chat AND x.turn=w.turn WHERE teams.project=:project
+      ), recent AS (
+        SELECT kind, teamId, chatId, title, turn, updated FROM runs
+          WHERE NOT owned AND :filter <> 'running' AND (status IN ('completed','cancelled')) = (:filter = 'finished')
+          ORDER BY updated DESC LIMIT 100
       )
-      SELECT kind, teamId, chatId, title, turn, updated FROM runs
-        WHERE (status IN ('completed','cancelled')) = ?
-        ORDER BY updated DESC LIMIT 100
-    `).all(project, project, Number(finished));
+      SELECT kind, teamId, chatId, title, turn, updated FROM runs WHERE owned AND :filter <> 'finished'
+      UNION ALL SELECT * FROM recent
+    `).all({ project, filter });
   }
 
   saveWorkflow(chat, run) {
