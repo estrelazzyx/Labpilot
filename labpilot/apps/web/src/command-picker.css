@@ -1,0 +1,55 @@
+.composer .slash-menu.command-picker {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  margin: 0 0 7px;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  color: var(--wb-text);
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: 13px;
+  box-shadow: 0 5px 20px var(--wb-shadow);
+}
+.composer .command-picker[data-below=true] { top: 100%; bottom: auto; margin: 7px 0 0; }
+.command-picker header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 8px 10px;
+  color: var(--wb-muted);
+}
+.command-picker header small { margin-left: auto; font: inherit; font-size: 11px; }
+.command-picker[data-tight=true] header { display: none; }
+.command-results {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.command-picker .command-results button {
+  padding: 9px 10px;
+  border-radius: 8px;
+  min-height: 37px;
+  gap: 10px;
+  background: transparent;
+  color: var(--wb-accent);
+}
+.command-picker .command-results button[aria-selected=true] { background: var(--wb-selected); }
+.command-picker .command-results svg { flex: none; }
+.command-picker .command-results code {
+  color: var(--wb-accent);
+  font: 550 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.command-picker .command-results span { color: var(--wb-text); font-size: 12px; }
+.command-picker .command-results i { white-space: nowrap; color: var(--wb-muted); font-size: 11px; }
+@media (max-width: 500px) {
+  .command-picker :is(header small, .command-results i) { display: none; }
+  .command-picker .command-results button { gap: 6px; padding-inline: 6px; }
+}
