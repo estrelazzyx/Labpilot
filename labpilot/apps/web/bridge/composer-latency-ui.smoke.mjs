@@ -99,7 +99,6 @@ try {
         await capture("02-pending-wide-dark");
 
         await size(760, 568);
-        if (await has('.sidebar-brand button[aria-expanded="true"]')) await click(".sidebar-brand button");
         await until(() => has(".app-sidebar.collapsed"), "Compact rail did not close");
         const narrow = await toolbar();
         await capture("03-pending-narrow-dark");
