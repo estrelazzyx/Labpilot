@@ -1,0 +1,76 @@
+/* Keep project controls in view while the conversation list scrolls. */
+[data-desktop] .app-sidebar .desktop-project-list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+[data-desktop] .desktop-project-list .desktop-project-row {
+  flex: none;
+  grid-template-columns: 26px minmax(0, 1fr);
+  min-height: 33px;
+  align-items: stretch;
+  margin-bottom: 2px;
+}
+[data-desktop] .desktop-project-list .desktop-project-row button {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  gap: 7px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 560;
+}
+[data-desktop] .desktop-project-row button[aria-expanded] { justify-content: center; }
+[data-desktop] .desktop-project-row button[aria-expanded=true] svg { transform: rotate(90deg); }
+:root[data-theme] [data-desktop] .desktop-project-list button[aria-expanded] svg { color: var(--wb-muted); }
+[data-desktop] .desktop-project-list .desktop-project-row small {
+  margin-inline-start: auto;
+  font-size: 11px;
+  font-weight: 510;
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-muted);
+  padding-inline: 5px;
+}
+[data-desktop] .desktop-project-list .desktop-project-threads {
+  min-height: 0;
+  margin: 0;
+  padding: 0 1px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: 5px;
+}
+[data-desktop] .desktop-project-threads h3 {
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 550;
+  margin: 13px 10px 4px;
+  color: var(--wb-muted);
+}
+[data-desktop] .desktop-project-threads section:first-child h3 { margin-block-start: 6px; }
+[data-desktop] .desktop-project-list .desktop-thread {
+  gap: 7px;
+  margin-block: 1px;
+  padding-inline: 10px 9px;
+  font-variant-numeric: tabular-nums;
+}
+[data-desktop] .desktop-project-list .desktop-thread strong {
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 430;
+}
+[data-desktop] .desktop-project-list .desktop-thread time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme] [data-desktop] .desktop-project-list button:hover:not([aria-current]) {
+  background: color-mix(in srgb, var(--wb-border) 48%, transparent);
+}
+[data-desktop] .desktop-project-list .desktop-thread[aria-current] strong { font-weight: 590; }
+[data-desktop] .desktop-project-list .desktop-thread[aria-current] time { color: inherit; }
+[data-desktop] .desktop-project-list button:focus-visible { outline-offset: -2px; }
+@media (max-height: 610px) {
+  [data-desktop] .desktop-project-list .desktop-project-row { min-height: 27px; }
+  [data-desktop] .desktop-project-threads section h3 { margin-block: 6px 1px; }
+}
