@@ -97,11 +97,15 @@ await runTeamBrowser({
     assert.doesNotMatch(await read(".team-transcript"), /UNSELECTED-A-73/);
 
     await click(".team-return-group");
+    // The cached draft can appear before the group messages and member list arrive.
+    await until(async () => await has(".team-recipient") && await evaluate("document.querySelectorAll('.team-answer').length") === 2,
+      "Expected both group replies before checking private message isolation");
     await until(async () => await value(draft) === "切换私聊之前的群聊草稿", "Group draft was lost across private navigation");
     assert.doesNotMatch(await read(".team-transcript"), /PRIVATE-B-83|UNSELECTED-A-73/);
     assert.doesNotMatch(await read(".team-history-list"), /APPROVED-A-59|PRIVATE-B-83/);
     await click(inspector);
     if (!await has(".team-open-private")) await click(".team-inspector-nav button:nth-child(2)");
+    await until(ready('.team-open-private[aria-label="私聊 数据审查"]:enabled'), "Private entry A did not return with the group roster");
     await click('.team-open-private[aria-label="私聊 数据审查"]');
     await until(ready(".team-user .team-memory-save"), "Private history A did not restore");
     const firstId = await evaluate("document.querySelector('.team-user').id");
