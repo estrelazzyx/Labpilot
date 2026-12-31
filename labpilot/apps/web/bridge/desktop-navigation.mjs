@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import { lstat, open, readdir, realpath } from "node:fs/promises";
 import { basename, join } from "node:path";
 
+const PROJECT_DETAIL_LIMIT = 40;
 const SESSION_LIMIT = 40;
 
 export function ordinarySessionDir(storage, project) {
@@ -48,7 +49,16 @@ async function sessionTitle(path, fallback) {
 
 export async function desktopIndex(storage, projectRegistry, store, dialogue) {
   const grouped = [];
-  for (const project of [...projectRegistry].slice(0, 40)) {
+  const projects = [...projectRegistry];
+  const activeIndex = projects.indexOf(dialogue?.project);
+  const prefixLength = activeIndex >= PROJECT_DETAIL_LIMIT ? PROJECT_DETAIL_LIMIT - 1 : PROJECT_DETAIL_LIMIT;
+  for (const [index, project] of projects.entries()) {
+    // Keep every registered project searchable, but reserve a detailed index for the active one.
+    const title = basename(project) || "/";
+    if (index >= prefixLength && index !== activeIndex) {
+      grouped.push({ project, title, entries: [] });
+      continue;
+    }
     const sessions = [];
     try {
       const directory = ordinarySessionDir(storage, project);
@@ -90,7 +100,7 @@ export async function desktopIndex(storage, projectRegistry, store, dialogue) {
         pinned: Boolean(chat.pinned), archived: Boolean(chat.archived) }];
     });
     const teamLinks = teams.map(team => ({ kind: "team", project, teamId: team.id, title: team.name, teamName: team.name, modified: 0 }));
-    grouped.push({ project, title: basename(project) || "/", entries: [...sessions, ...teamEntries, ...teamLinks].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.modified - a.modified) });
+    grouped.push({ project, title, entries: [...sessions, ...teamEntries, ...teamLinks].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.modified - a.modified) });
   }
   return grouped;
 }

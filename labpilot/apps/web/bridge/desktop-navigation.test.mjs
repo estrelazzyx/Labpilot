@@ -45,3 +45,50 @@ test("desktop index keeps the restored dialogue visible only in its own project 
   const [stale] = await desktopIndex(storage, registry, store, active);
   assert.deepEqual(sessions(stale), latest);
 });
+
+test("all projects stay searchable while only 40, including the current project, load conversations and teams", async t => {
+  const storage = await realpath(await mkdtemp(join(tmpdir(), "desktop-projects-")));
+  t.after(() => rm(storage, { recursive: true, force: true }));
+  const titles = Array.from({ length: 43 }, (_, i) => "Project " + (i + 1));
+  const projects = titles.map(title => join(storage, title));
+  const registry = new Set(projects);
+  for (const [i, project] of projects.entries()) {
+    await mkdir(project);
+    if (i < 39) continue;
+    const directory = ordinarySessionDir(storage, project);
+    await mkdir(directory);
+    await writeFile(join(directory, "same.jsonl"), JSON.stringify({ type: "session_info", name: titles[i] }));
+  }
+
+  const teamReads = [];
+  const chatReads = [];
+  const store = {
+    list(project) {
+      teamReads.push(project);
+      return [{ id: "team", name: "Team", main: { id: "lead" }, roles: [] }];
+    },
+    desktopChats(project) {
+      chatReads.push(project);
+      return [{ id: "chat", team: "team", title: "Pinned", pinned: true, updated: 1 }];
+    },
+  };
+  for (const [index, kind] of [[40, "session"], [41, "draft"], [42, "project"], [39, "session"]]) {
+    const view = await checkedDesktopView(storage, registry, store, { kind, project: projects[index], session: "same.jsonl" });
+    const groups = await desktopIndex(storage, registry, store, view);
+    assert.deepEqual(groups.map(group => group.project), projects);
+    assert.deepEqual(groups.map(group => group.title), titles);
+    const detailed = [...projects.slice(0, 39), view.project];
+    assert.deepEqual(teamReads.splice(0), detailed);
+    assert.deepEqual(chatReads.splice(0), detailed);
+    assert.deepEqual(groups[index].entries.map(entry => entry.title), ["Pinned", titles[index], "Team"]);
+    assert.ok(groups[index].entries.every(entry => entry.project === view.project));
+    for (const group of groups.slice(39)) {
+      if (group.project !== view.project) assert.deepEqual(group.entries, []);
+    }
+  }
+  const unregistered = { kind: "project", project: join(storage, "other") };
+  const fallback = await desktopIndex(storage, registry, store, unregistered);
+  assert.deepEqual(fallback.map(group => group.project), projects);
+  assert.deepEqual(teamReads, projects.slice(0, 40));
+  assert.deepEqual(chatReads, teamReads);
+});
