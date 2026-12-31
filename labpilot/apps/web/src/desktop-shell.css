@@ -264,7 +264,10 @@
 [data-desktop] .desktop-dialogue-surface .composer textarea {
   display: block;
   min-height: 50px;
+  max-height: min(calc(6lh + 24px), 24vh);
+  overflow-y: auto;
 }
+[data-desktop] .desktop-dialogue-surface[data-docked=true] .composer textarea { max-height: 15vh; }
 [data-desktop] .desktop-dialogue-surface .composer-bottom { gap: 5px; }
 [data-desktop] .composer-bottom :is(.material-research-entry, .icon-action) { flex-shrink: 0; }
 /* An invisible native file control must never steal the adjacent draft or model actions. */

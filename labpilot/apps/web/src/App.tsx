@@ -935,6 +935,55 @@ export default function App() {
   const launchTask = desktop && messages.length === 0 && !library;
   const activeProjectName = currentGroup?.title || project.split("/").filter(Boolean).at(-1);
 
+  const measuredChat = useRef({ width: 0, height: 0 });
+  const draftOverflow = useRef(0);
+  const composerDocked = desktop && showTerminal && !terminalCollapsed && !showRunCenter && !library;
+  const sizeComposer = useCallback(() => {
+    const field = inputRef.current;
+    if (!field?.clientWidth) return;
+    // Measure at the normal two-row height so deleting text also shrinks the field.
+    const previous = field.scrollTop;
+    const atEnd = field.selectionStart === field.value.length && previous >= draftOverflow.current - 2;
+    field.style.height = "";
+    if (field.value && field.scrollHeight > field.clientHeight + 1) field.style.height = field.scrollHeight + "px";
+    draftOverflow.current = field.scrollHeight - field.clientHeight;
+    if (draftOverflow.current > 0) field.scrollTop = atEnd ? field.scrollHeight : previous;
+    // WebKit may clamp the transcript while measuring even if the final field height is unchanged.
+    const pane = chatScroll.current;
+    if (pane && followsLatest.current && pane.clientHeight) pane.scrollTop = pane.scrollHeight;
+  }, []);
+  useLayoutEffect(() => {
+    if (desktop && !showTeams) sizeComposer();
+  }, [desktop, showTeams, input, launchTask, composerDocked, sizeComposer]);
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    const pane = chatScroll.current;
+    if (!desktop || !field || !pane) return;
+    let width = field.clientWidth;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (!field.clientWidth) return;
+      // Only follow an end caret if the reader was already looking at the final line.
+      const atEnd = field.selectionStart === field.value.length && field.scrollTop >= draftOverflow.current - 2;
+      if (width !== field.clientWidth) {
+        width = field.clientWidth;
+        // Reflow on the next frame so a change to the observed height does not cause an observer loop.
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          sizeComposer();
+          if (atEnd && field.selectionStart === field.value.length) field.scrollTop = field.scrollHeight;
+        });
+      }
+      draftOverflow.current = field.scrollHeight - field.clientHeight;
+      if (atEnd) field.scrollTop = field.scrollHeight;
+      measuredChat.current = { width: pane.clientWidth, height: pane.clientHeight };
+      if (followsLatest.current && pane.clientHeight) pane.scrollTop = pane.scrollHeight;
+    });
+    observer.observe(field);
+    observer.observe(pane);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [desktop, sizeComposer]);
+
   const projectPicker = <ProjectPicker key={connectionEpoch} project={project} projects={projects} connected={connected}
     request={command => bridge.request(command)} onSwitch={path => {
       if (desktop) void selectDesktopSpace(showTeams ? "team" : "dialogue", path);
@@ -1071,10 +1120,13 @@ export default function App() {
           onOpenProviders={(section, trigger) => showProviderSettings(section, true, trigger)} />
       </div>}
       <div className="desktop-dialogue-surface" data-launch-task={launchTask}
-        data-docked={desktop && showTerminal && !terminalCollapsed && !showRunCenter && !library} hidden={showTeams}>
+        data-docked={composerDocked} hidden={showTeams}>
       <section ref={chatScroll} className="chat-scroll" aria-label="普通对话" onScroll={event => {
         const pane = event.currentTarget;
         if (!pane.clientHeight) return;
+        // A pending scroll event may see the new window size before ResizeObserver adjusts the bottom.
+        if (desktop && followsLatest.current && (pane.clientWidth !== measuredChat.current.width ||
+          pane.clientHeight !== measuredChat.current.height)) return;
         followsLatest.current = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 70;
         setShowLatest(!followsLatest.current);
       }}>
