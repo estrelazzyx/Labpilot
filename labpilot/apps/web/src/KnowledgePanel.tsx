@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { FileText, FileUp, Library, X } from "lucide-react";
 import type { ClientCommand } from "./agent/types";
 import { validateKnowledgeDocument, type KnowledgeLibrary, type KnowledgeSource } from "./agent/knowledge-wire";
 import "./knowledge.css";
@@ -107,30 +108,47 @@ export function KnowledgePanel({ active, connected, request }: {
   };
 
   return <div className="knowledge-panel">
-    <h3>项目知识库</h3>
+    <h3><Library size={18} aria-hidden="true" />项目知识库</h3>
     <label>打开知识库<select value={libraryId ?? ""} disabled={!connected || busy} onChange={event => {
       const id = event.currentTarget.value;
       void perform(() => open(id || null));
     }}><option value="">普通聊天</option>{libraries.map(library => <option key={library.id} value={library.id}>{library.name}</option>)}</select></label>
-    <form onSubmit={create}>
-      <label>新建知识库<input value={name} onChange={event => setName(event.currentTarget.value)} maxLength={80} /></label>
+    <form className="knowledge-line" onSubmit={create}>
+      <label>新建知识库<input placeholder="输入知识库名称" value={name} onChange={event => setName(event.currentTarget.value)} maxLength={80} /></label>
       <button className="primary" disabled={!connected || busy || !name.trim()}>创建并打开</button>
     </form>
     {active && <>
-      <form onSubmit={importDocument}>
-        <label>选择本地文档<input type="file" accept=".md,.markdown,.txt" disabled={!connected || busy} onChange={event => {
-          setFile(event.currentTarget.files?.[0] ?? null);
-          setConfirmed(false);
-          event.currentTarget.value = "";
-        }} /></label>
-        {file && <small>{file.name}</small>}
+      <form className="knowledge-import" onSubmit={importDocument}>
+        <label className="knowledge-file">
+          <FileUp size={17} aria-hidden="true" />
+          {file ? "重新选择文档" : "选择本地文档"}
+          <input type="file" accept=".md,.markdown,.txt" disabled={!connected || busy} onChange={event => {
+            const next = event.currentTarget.files?.[0];
+            if (!next) return;
+            setFile(next);
+            setConfirmed(false);
+            setNotice("");
+            setError("");
+            event.currentTarget.value = "";
+          }} />
+        </label>
+        <small>Markdown 或 TXT，UTF-8 编码，最大 256 KiB</small>
+        {file && <div className="knowledge-pending">
+          <FileText size={16} aria-hidden="true" />
+          <span>{file.name}</span>
+          <button type="button" aria-label="取消选择文档" disabled={busy} onClick={() => {
+            setFile(null);
+            setConfirmed(false);
+            setError("");
+          }}><X size={15} aria-hidden="true" /></button>
+        </div>}
         <label className="knowledge-consent"><input type="checkbox" checked={confirmed} disabled={!file || busy} onChange={event => setConfirmed(event.currentTarget.checked)} />文档不含敏感信息，且允许所选聊天模型接收检索片段</label>
         <button className="primary" disabled={!connected || busy || !file || !confirmed}>导入文档</button>
       </form>
-      <h4>已导入文档</h4>
-      {documents.length ? <ul>{documents.map(document => <li key={document.id}>{document.name}</li>)}</ul> : <small>暂无文档</small>}
-      <form onSubmit={search}>
-        <label>检索文档<input value={query} onChange={event => setQuery(event.currentTarget.value)} maxLength={2000} /></label>
+      <h4>已导入文档 <small>{documents.length}</small></h4>
+      {documents.length ? <ul>{documents.map(document => <li key={document.id}><FileText size={15} aria-hidden="true" /><span>{document.name}</span></li>)}</ul> : <small>暂无文档</small>}
+      <form className="knowledge-line" onSubmit={search}>
+        <label>检索文档<input placeholder="输入关键词" value={query} onChange={event => setQuery(event.currentTarget.value)} maxLength={2000} /></label>
         <button className="primary" disabled={!connected || busy || !query.trim()}>检索</button>
       </form>
       {sources && (sources.length ? <KnowledgeSources sources={sources} /> : <p role="status">没有匹配资料。</p>)}

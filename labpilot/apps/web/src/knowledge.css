@@ -1,37 +1,114 @@
 .knowledge-panel {
   display: grid;
-  gap: 13px;
-  padding: 16px;
-}
-.knowledge-panel h3, .knowledge-panel h4, .knowledge-panel p, .knowledge-panel ul {
-  margin: 0;
-}
-.knowledge-panel form, .knowledge-panel label {
-  display: grid;
-  gap: 6px;
-}
-.knowledge-panel form button {
-  justify-self: start;
-}
-.knowledge-panel input:not([type="checkbox"]), .knowledge-panel select {
-  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  flex: 0 0 auto;
   min-width: 0;
-  padding: 7px;
-  color: inherit;
-  background: rgba(128, 128, 128, .10);
-  border: 1px solid rgba(128, 128, 128, .4);
-  border-radius: 6px;
-}
-.knowledge-panel select option {
-  color: #111;
-}
-.knowledge-panel label.knowledge-consent {
-  display: flex;
-  align-items: start;
-}
-.knowledge-panel li, .knowledge-sources summary {
+  gap: 16px;
+  padding: 18px;
+  font-size: 13px;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
+.knowledge-panel :is(h3, h4, p, ul) { margin: 0; }
+.knowledge-panel :is(h3, h4, li) { display: flex; align-items: center; gap: 8px; }
+.knowledge-panel h3 { font-size: 16px; }
+.knowledge-panel h3 svg { color: var(--wb-accent); }
+.knowledge-panel h4 { font-size: 13px; }
+.knowledge-panel small { color: var(--wb-muted); font-weight: 430; font-size: 12px; }
+.knowledge-panel :is(form, label) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+}
+.knowledge-panel .knowledge-line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.knowledge-panel :is(input:not([type]), select) {
+  width: 100%;
+  min-width: 0;
+  height: 35px;
+  padding: 0 9px;
+  color: inherit;
+  background: var(--wb-page);
+  border: 1px solid var(--wb-border);
+  border-radius: 8px;
+}
+.knowledge-panel option { background: var(--wb-surface); color: var(--wb-text); }
+.knowledge-panel button.primary {
+  justify-self: start;
+  justify-content: center;
+  min-height: 35px;
+  padding: 6px 13px;
+  background: var(--wb-action);
+  color: var(--wb-on-action);
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.knowledge-panel button.primary:hover:enabled { filter: brightness(1.1); }
+.knowledge-panel .knowledge-import {
+  border-block: 1px solid var(--wb-border);
+  padding-block: 16px;
+  gap: 9px;
+}
+.knowledge-panel label.knowledge-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  border: 1px dashed var(--wb-control);
+  border-radius: 9px;
+  min-height: 46px;
+  background: var(--wb-raised);
+  color: var(--wb-accent);
+  font-weight: 550;
+}
+.knowledge-panel .knowledge-file:has(input:focus-visible) { outline: 2px solid var(--wb-accent); outline-offset: 2px; }
+.knowledge-panel .knowledge-file:has(input:enabled):hover { border-color: var(--wb-accent); background: var(--wb-selected); }
+.knowledge-panel .knowledge-file:has(input:disabled) { opacity: .6; }
+.knowledge-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.knowledge-panel .knowledge-pending {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  background: var(--wb-selected);
+  color: var(--wb-accent);
+  border-radius: 8px;
+  padding: 8px 6px 8px 10px;
+}
+.knowledge-pending button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  color: inherit;
+  border: 0;
+  background: transparent;
+}
+.knowledge-pending button:hover { background: var(--wb-surface); }
+.knowledge-panel label.knowledge-consent { display: flex; align-items: start; gap: 8px; }
+.knowledge-consent input { flex: none; margin: 3px 0 0; accent-color: var(--wb-action); }
+.knowledge-panel ul { padding: 0; list-style: none; }
+.knowledge-panel li { padding-block: 5px; }
+.knowledge-panel li svg { color: var(--wb-muted); flex: none; }
+.knowledge-panel [role=alert] { color: var(--wb-error); }
+.knowledge-panel [role=status] { color: var(--wb-muted); }
+.knowledge-sources summary { overflow-wrap: anywhere; }
 .knowledge-sources {
   display: grid;
   gap: 6px;
