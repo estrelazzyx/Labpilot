@@ -11,18 +11,49 @@
   font-weight: 600;
 }
 .first-model-setup {
-  width: min(520px, calc(100vw - 28px));
+  width: min(558px, calc(100vw - 28px));
   max-height: calc(100dvh - 28px);
   margin: auto;
   padding: 22px;
   overflow: auto;
-  border: 1px solid #484651;
-  border-radius: 14px;
-  background: #222228;
-  color: #f1eef7;
-  box-shadow: 0 20px 65px #0008;
+  border: 1px solid var(--wb-border);
+  border-radius: 16px;
+  background: var(--wb-surface);
+  color: var(--wb-text);
+  box-shadow: 0 18px 65px var(--wb-shadow);
 }
-.first-model-setup::backdrop { background: #101014b8; }
+.first-model-setup::backdrop { background: var(--wb-overlay); }
+.first-model-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--wb-selected);
+  color: var(--wb-accent);
+}
+.first-model-close { margin-left: auto; width: 30px; border-radius: 7px; }
+.first-model-close:hover { background: var(--wb-raised); }
+.first-model-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.first-model-pair > div { display: grid; gap: 5px; min-width: 0; }
+.first-model-protocol { position: relative; min-width: 0; }
+.first-model-setup .first-model-protocol select { appearance: none; padding-right: 32px; cursor: pointer; }
+.first-model-protocol svg {
+  position: absolute;
+  pointer-events: none;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--wb-muted);
+}
+@media (max-width: 510px) {
+  .first-model-pair { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .first-model-symbol { display: none; }
+}
 .first-model-setup header,
 .first-model-setup footer {
   display: flex;
@@ -30,45 +61,53 @@
   justify-content: space-between;
   gap: 12px;
 }
-.first-model-setup h2 { font-size: 20px; margin: 0; }
-.first-model-setup p { color: #b9b6c5; font-size: 13px; margin: 6px 0 0; }
+.first-model-setup h2 { font-size: 18px; margin: 0; }
+.first-model-setup p { color: var(--wb-muted); font-size: 12px; margin: 5px 0 0; line-height: 1.5; }
 .first-model-setup fieldset {
   border: 0;
   padding: 0;
-  margin: 19px 0;
+  margin: 14px 0 20px;
   min-width: 0;
   display: grid;
   gap: 5px;
 }
-.first-model-setup label { margin-top: 6px; font-size: 12px; color: #e2deea; }
+.first-model-setup label { margin-top: 9px; font-size: 13px; font-weight: 550; color: var(--wb-text); }
 .first-model-setup input,
 .first-model-setup select {
   min-width: 0;
   width: 100%;
-  min-height: 36px;
-  border: 1px solid #53505f;
-  border-radius: 7px;
-  background: #19191e;
-  color: #f1eef7;
+  height: 39px;
+  border: 1px solid var(--wb-border);
+  border-radius: 9px;
+  background: var(--wb-raised);
+  color: var(--wb-text);
   padding: 7px 10px;
   font-size: 13px;
 }
-.first-model-setup small { min-width: 0; color: #aaa8b8; font-size: 11px; line-height: 1.45; }
-.first-model-setup [aria-invalid="true"] { border-color: #dc93a0; }
-.first-model-setup .first-model-field-error,
-.first-model-setup .first-model-result { color: #ffc0ca; }
+.first-model-setup small { min-width: 0; color: var(--wb-muted); font-size: 12px; line-height: 1.45; }
+:root[data-theme] .first-model-setup[open] input[aria-invalid="true"] {
+  border-color: var(--wb-error);
+  outline-color: var(--wb-error);
+}
+:root[data-theme] .first-model-setup[open] .first-model-field-error,
+:root[data-theme] .first-model-setup[open] .first-model-result { color: var(--wb-error); }
 .first-model-setup .first-model-result { margin: -5px 0 13px; }
-.first-model-setup footer { flex-wrap: wrap; align-items: center; }
+.first-model-setup footer { flex-wrap: wrap; align-items: center; padding-top: 15px; border-top: 1px solid var(--wb-border); }
+@media (max-height: 570px) {
+  .first-model-setup { padding: 16px 20px; }
+  .first-model-setup fieldset { margin-block: 6px 13px; }
+  .first-model-setup footer { padding-top: 11px; }
+}
 .first-model-close,
-.first-model-links button { border: 0; padding: 5px 0; color: #d5c8eb; background: none; }
+.first-model-links button { border: 0; padding: 5px 0; color: var(--wb-accent); background: none; }
 .first-model-links { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; }
 .first-model-setup .first-model-submit {
   margin-left: auto;
   border: 0;
   border-radius: 7px;
   padding: 9px 14px;
-  background: #d9cdef;
-  color: #252030;
+  background: var(--wb-action);
+  color: var(--wb-on-action);
   font-weight: 600;
   font-size: 13px;
 }
