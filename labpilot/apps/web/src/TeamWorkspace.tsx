@@ -489,6 +489,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   const materialEntry = useRef<HTMLButtonElement>(null);
   const [showCompanion, setShowCompanion] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  const sessionMenu = useRef<HTMLDivElement>(null);
   const [showModelChecks, setShowModelChecks] = useState(false);
   const modelCheckTrigger = useRef<HTMLButtonElement>(null);
   const closeModelChecks = () => {
@@ -541,6 +542,21 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   const draftInput = useRef<HTMLTextAreaElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !sessionMenu.current?.contains(event.target)) {
+        setMenuOpen(false);
+        setRenaming(false);
+      }
+    };
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("focusin", dismissOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
+      document.removeEventListener("focusin", dismissOutside, true);
+    };
+  }, [menuOpen]);
   const [titleDraft, setTitleDraft] = useState("");
   const [managing, setManaging] = useState(false);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
@@ -975,8 +991,20 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
       {!desktop && history?.chat.snapshot.library && <small>知识库 · {history.chat.snapshot.library.name}</small>}
       {active && !desktop && <span role="status">正在执行</span>}
       {archived && <small>已归档</small>}
-      {desktop && <div className="team-session-menu">
-        <button ref={menuTrigger} type="button" aria-expanded={menuOpen} aria-label="会话菜单" onClick={() => { setMenuOpen(open => !open); setRenaming(false); }} title="会话菜单"><Ellipsis size={16} aria-hidden="true" /></button>
+      {desktop && <div ref={sessionMenu} className="team-session-menu" onKeyDown={event => {
+        if (!menuOpen || event.key !== "Escape" || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setMenuOpen(false);
+        setRenaming(false);
+        menuTrigger.current?.focus();
+      }}>
+        <button ref={menuTrigger} type="button" aria-expanded={menuOpen} aria-label="会话菜单" onClick={event => {
+          // WebKit does not always move focus to a clicked button.
+          event.currentTarget.focus({ preventScroll: true });
+          setMenuOpen(open => !open);
+          setRenaming(false);
+        }} title="会话菜单"><Ellipsis size={16} aria-hidden="true" /></button>
         {menuOpen && <div className="team-session-actions">
           {renaming ? <form onSubmit={event => { event.preventDefault(); void updateLabel("rename", titleDraft); }}>
             <label>会话标题<input autoFocus aria-label="会话标题" maxLength={100} value={titleDraft} onChange={event => setTitleDraft(event.target.value)} /></label>
