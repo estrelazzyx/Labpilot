@@ -13,11 +13,13 @@ interface DocumentInfo {
   bytes: number;
 }
 
-export function KnowledgeSources({ sources, revealOnOpen = false }: { sources: KnowledgeSource[]; revealOnOpen?: boolean }) {
+export function KnowledgeSources({ sources, revealToggle = false }: { sources: KnowledgeSource[]; revealToggle?: boolean }) {
   return <div className="knowledge-sources" aria-label="检索来源"><strong>检索来源</strong>{sources.map((source, index) => (
-    <details key={index} onToggle={revealOnOpen ? event => {
+    <details key={index} onToggle={revealToggle ? event => {
       const item = event.currentTarget;
-      if (item.open) item.scrollIntoView({ block: "nearest" });
+      if (item.open || item.contains(document.activeElement)) {
+        item.scrollIntoView({ block: "nearest" });
+      }
     } : undefined}>
       <summary>[{index + 1}] {source.name} · {source.from === source.to ? `第 ${source.from} 行` : `第 ${source.from}–${source.to} 行`}</summary>
       <pre>{source.excerpt}</pre>
@@ -172,7 +174,7 @@ export function KnowledgePanel({ active, connected, request }: {
         <button className="primary" disabled={!connected || busy || !query.trim()}>检索</button>
       </form>
       {message("search")}
-      {sources && sources.length > 0 && <KnowledgeSources sources={sources} revealOnOpen />}
+      {sources && sources.length > 0 && <KnowledgeSources sources={sources} revealToggle />}
     </>}
   </div>;
 }
