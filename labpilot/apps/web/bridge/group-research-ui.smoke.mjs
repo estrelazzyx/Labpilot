@@ -17,7 +17,7 @@ let drafterName;
 let blockerReceived = false;
 const unknown = process.env.LABPILOT_GROUP_DISCONNECT === "1";
 await runTeamBrowser({
-  fixtureName: "group-research-v049", captures,
+  fixtureName: "group-research-v049", appearance: "system", captures,
   async onModel(body) {
     const system = body.messages.find(item => item.role === "system")?.content ?? "";
     const phase = /Phase: (TEAM_WORKFLOW_\w+)/.exec(system)?.[1];
@@ -85,6 +85,24 @@ await runTeamBrowser({
     await until(ready(".team-case"), "Group missing");
     const doc = seedKnowledge("核证样本.txt", ["LOCAL-ONLY-049", ...lines].join("\n"));
     await until(ready(".team-material-start:not(:disabled)"), "Research button missing");
+    for (const theme of ["dark", "light"]) {
+      await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+      await until(ready('html[data-theme="' + theme + '"]'), "Theme did not change");
+      const styles = await evaluate(`(() => {
+        const button = document.querySelector(".team-material-start");
+        const sample = document.querySelector(".team-case");
+        const style = getComputedStyle(button);
+        return { ink: style.color, fill: style.backgroundColor,
+          inline: Math.abs(button.getBoundingClientRect().top - sample.getBoundingClientRect().top) < 2 };
+      })()`);
+      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).map(n => Number(n) / 255)
+        .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+      const [dark, light] = [luminance(styles.ink), luminance(styles.fill)].sort((a, b) => a - b);
+      assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, theme + " research action has low contrast");
+      assert.ok(styles.inline, "The empty group shortcuts should share a row at full width");
+      await capture("00-group-" + theme);
+    }
     await click(".team-material-start");
     const field = dialog + ' select[aria-label="项目资料"]';
     await until(async () => {

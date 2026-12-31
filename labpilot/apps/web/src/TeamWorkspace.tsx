@@ -959,6 +959,10 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   const showStatus = !desktop || !connected || active || acceptedTurn || saving || historyError || history?.workflow?.resumable
     || history?.workflow?.status === "failed" || liveDialogue?.status === "interrupted"
     || messages.some(message => message.turn === latestTurn && message.kind === "error");
+  const example = structured && discuss && !messages.length && !text && <button type="button" className="team-case" onClick={() => {
+    setText(leakageCase);
+    draftInput.current?.focus();
+  }}>载入合成数据泄漏案例</button>;
   const heading = <header className="team-chat-heading" tabIndex={desktop ? -1 : undefined} data-private-header={privateChat}
       aria-labelledby="team-chat-title">
       {privateChat && member ? <div className="team-title team-private-heading">
@@ -1239,16 +1243,16 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
         <option value="">只邀请当前收件人</option>
         {roster.filter(role => role.id !== recipient.id).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
       </select></label>}
-      {desktop && mainChat && <button type="button" ref={materialEntry} className="team-material-start" disabled={!connected || !history}
-        onClick={() => setMaterialOpen(true)}>发起资料核证</button>}
+      {desktop && mainChat && <div className="team-research-actions">
+        <button type="button" ref={materialEntry} className="team-material-start" disabled={!connected || !history}
+          aria-haspopup="dialog" onClick={() => setMaterialOpen(true)}><BookOpen size={15} aria-hidden="true" />发起资料核证</button>
+        {example}
+      </div>}
       {materialOpen && mainChat && <MaterialResearch group connected={connected} request={request}
         onClose={() => { setMaterialOpen(false); materialEntry.current?.focus(); }}
         onTeam={() => setMaterialOpen(false)} onRun={(_view, turn) => { setMaterialOpen(false); openTasks(); onMaterialRun(turn); }} />}
       {mainChat && history?.workflow && <ResearchExchange run={history.workflow} scope={key} request={request} connected={connected} />}
-      {structured && discuss && !messages.length && !text && <button type="button" className="team-case" onClick={() => {
-        setText(leakageCase);
-        draftInput.current?.focus();
-      }}>载入合成数据泄漏案例</button>}
+      {!desktop && example}
       {privateChat && <div className="team-actions team-evidence-compose">
         <button type="button" aria-pressed={explicitEvidence} disabled={!privateDraft.ready || saving} onClick={() => {
           privateDraft.change({ explicitEvidence: !explicitEvidence });
