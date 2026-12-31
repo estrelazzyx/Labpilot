@@ -107,7 +107,9 @@
   min-inline-size: 0;
   margin: 0;
   padding: 15px 14px;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   overscroll-behavior: contain;
   background: var(--wb-side);
   color: var(--wb-text);
@@ -115,6 +117,32 @@
   border-inline-start: 1px solid var(--wb-border);
 }
 [data-desktop] dialog.desktop-runs:not([open]) { display: none; }
+.desktop-runs > header, .desktop-runs .run-index > :is(h2, nav) { flex: none; }
+.desktop-runs > p:is([role=status], [role=alert]) { max-height: 18vh; overflow: auto; overflow-wrap: anywhere; }
+.desktop-runs[data-run-detail=false] :is(.run-center-layout, .run-index) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.desktop-runs .desktop-run-list, .desktop-runs[data-run-detail=true] .run-center-layout {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.desktop-runs .desktop-run-list { scroll-padding-block: 4px; }
+.desktop-runs[data-run-detail=true] .run-center-layout { scroll-padding-block: 44px 4px; }
+[data-desktop] .desktop-run-list li button:focus {
+  background: var(--wb-selected);
+  box-shadow: inset 3px 0 0 var(--wb-accent);
+}
+.desktop-runs .desktop-run-list li button:focus-visible { outline-offset: -3px; }
+.desktop-runs .run-progress-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--wb-side);
+  padding-bottom: 5px;
+}
 .desktop-runs #workbench-run-title { margin: 0; font-size: 17px; }
 .desktop-runs .run-panel-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
 .desktop-runs[data-run-detail=true] .run-center-layout { display: block; border: 0; background: transparent; }
