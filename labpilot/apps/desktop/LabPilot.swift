@@ -248,6 +248,10 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
             }
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if verify {
+            if let state {
+                config.userContentController.addScriptMessageHandler(
+                    ReadingFixture(state: state, origin: address), contentWorld: .page, name: "verifyReading")
+            }
             config.userContentController.addUserScript(WKUserScript(
                 source: """
                 let verificationSocket;
@@ -757,6 +761,36 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNaviga
             throw CocoaError(.fileWriteUnknown)
         }
         try png.write(to: url, options: .atomic)
+    }
+}
+
+// Only installed for --verify. The reading fixture waits for WebKit to observe each stream phase.
+@MainActor
+private final class ReadingFixture: NSObject, WKScriptMessageHandlerWithReply {
+    let state: URL
+    let origin: URL
+
+    init(state: URL, origin: URL) {
+        self.state = state
+        self.origin = origin
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+        replyHandler: @escaping (Any?, String?) -> Void) {
+        let source = message.frameInfo.securityOrigin
+        guard message.frameInfo.isMainFrame, source.host == "127.0.0.1",
+            source.protocol == "http", source.port == origin.port,
+            let step = message.body as? String,
+            ["wide-ready", "wide-chunk", "narrow-ready", "narrow-chunk"].contains(step) else {
+            replyHandler(nil, "Unexpected reading verification step")
+            return
+        }
+        do {
+            try Data().write(to: state.appendingPathComponent("reading-" + step), options: .atomic)
+            replyHandler(true, nil)
+        } catch {
+            replyHandler(nil, "Could not acknowledge reading step " + step)
+        }
     }
 }
 

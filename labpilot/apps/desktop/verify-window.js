@@ -56,9 +56,13 @@ if (readingWidth) {
   toggle.click();
   await until(() => toggle.getAttribute("aria-expanded") === "false", "Could not collapse reply above the reading marker");
   const afterFold = y(body);
+  const acknowledge = step => window.webkit.messageHandlers.verifyReading.postMessage(
+    (readingWidth === 1280 ? "wide-" : "narrow-") + step);
+  await acknowledge("ready");
   await until(() => reply("分块追加-" + tag, ".team-stream"), "Second stream chunk was not observed");
   const afterChunk = y(body);
   if (count()) throw new Error("A stream chunk increased the completed reply count");
+  await acknowledge("chunk");
   await until(() => reply("阅读定稿-" + tag) && count() === "1 条新回复", "Final reply did not increase the count exactly once");
   const afterFinal = y(body);
   await settled();
