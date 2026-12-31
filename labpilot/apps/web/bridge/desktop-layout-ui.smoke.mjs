@@ -89,6 +89,10 @@ await runTeamBrowser({
       await evaluate('document.querySelector(".composer textarea").focus()');
       await key("k", "KeyK", 75, 2);
       await until(() => has(".desktop-palette[open] input:focus"), "Palette did not focus its search");
+      await key("ArrowDown", "ArrowDown", 40);
+      await until(() => has('#desktop-result-1[aria-selected="true"]'), "Palette did not advance selection");
+      await key("ArrowUp", "ArrowUp", 38);
+      await until(() => has('#desktop-result-0[aria-selected="true"]'), "Palette did not return to its first result");
       await key("Escape", "Escape", 27);
       await until(() => has(".composer textarea:focus"), "Palette did not restore composer focus");
       await click(".material-research-entry button");

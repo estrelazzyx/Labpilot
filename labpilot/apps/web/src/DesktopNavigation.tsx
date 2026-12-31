@@ -83,7 +83,9 @@ export function CommandPalette({ groups, project, reports, onClose, onAction, bu
     input.current?.focus();
     return () => { if (element?.open) element.close(); };
   }, []);
-  useEffect(() => dialog.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" }), [active]);
+  useEffect(() => {
+    dialog.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  }, [active]);
 
   return <dialog ref={dialog} className="desktop-palette" aria-label="命令面板"
     onCancel={event => { event.preventDefault(); onClose(); }}
