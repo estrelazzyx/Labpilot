@@ -70,6 +70,22 @@ await runTeamBrowser({
     await until(() => evaluate("document.querySelector('.composer textarea').scrollTop > 0"), "Typing hid the last line");
     const long = await measure();
     assert.ok(long.overflow > 25 && long.height < 185 && long.visible, JSON.stringify(long));
+    for (const count of [14, 7, 14]) {
+      await evaluate('document.querySelector(".composer textarea").select()');
+      const text = Array.from({ length: count }, (_, i) => "实验记录 " + (i + 1)).join("\n");
+      await cdp("Input.insertText", { text });
+      const replaced = await measure();
+      assert.ok(replaced.overflow > 0 && replaced.end <= 2, "Replacing a draft hid the caret: " + JSON.stringify(replaced));
+      assert.equal(await evaluate('document.querySelector(".composer textarea").value'), text);
+    }
+    await evaluate(`(() => {
+      const field = document.querySelector(".composer textarea");
+      field.setSelectionRange(15, 18);
+      field.scrollTop = 12;
+    })()`);
+    await cdp("Input.insertText", { text: "对照项" });
+    const middle = await measure();
+    assert.ok(middle.end > 100, "Editing an earlier line scrolled to the end: " + JSON.stringify(middle));
     await click(".clear-draft");
     assert.equal((await measure()).height, base.height);
     await input(field, "怎样安排消融实验？" + "逐项核对训练参数、随机种子及两组数据的评估脚本。".repeat(64));
