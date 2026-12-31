@@ -76,6 +76,11 @@
   font-size: 11px;
   white-space: nowrap;
 }
+.user-bubble .draft-images { padding: 8px 0 0; }
+.user-bubble .draft-image { padding: 0; }
+.user-bubble .draft-thumb { width: 104px; height: 72px; }
+.user-bubble .draft-thumb:focus-visible { outline-offset: -2px; }
+.user-bubble .draft-attachments small { padding-inline: 8px 0; }
 .draft-reading { color: var(--wb-muted); padding: 2px 14px 8px; font-size: 12px; }
 @media (max-height: 600px) {
   .draft-image .draft-thumb { height: 40px; width: 56px; }

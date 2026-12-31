@@ -63,7 +63,7 @@ import { ProjectWork } from "./ProjectWork";
 import { desktopSpace } from "./agent/desktop-wire";
 import { MaterialResearch } from "./MaterialResearch";
 import { DialogueHandoff, type HandoffSource } from "./DialogueHandoff";
-import { DraftAction, DraftImages, imageTypes, useDraftImages } from "./DraftImages";
+import { ChatImages, DraftAction, imageTypes, useDraftImages } from "./DraftImages";
 import { useDesktopDraft } from "./agent/desktop-draft";
 import type { PrivateDraftCache } from "./agent/use-private-draft";
 import type { DesktopGroup, DesktopLocations, DesktopSpace, DesktopView, DialogueHandoffResult, DeliverableDetail } from "./agent/desktop-wire";
@@ -634,7 +634,7 @@ export default function App() {
     setNotice("");
     followsLatest.current = true;
     setShowLatest(false);
-    setMessages(previous => [...previous, { id: messageId, role: "user", text: text || `[${images.length} 张图片]`, done: true }]);
+    setMessages(previous => [...previous, { id: messageId, role: "user", text: text || `[${images.length} 张图片]`, images: attachedImages, done: true }]);
     const tracked = desktop && !library ? { id: crypto.randomUUID(), text: original, images: attachedImages, key: dialogueDraftKey.current } : undefined;
     if (tracked) pendingPrompt.current = tracked;
     else if (!desktop) { setInput(""); setImages([]); }
@@ -1122,7 +1122,7 @@ export default function App() {
           void sendPrompt();
         }} placeholder={launchTask ? "描述你的问题、目标或实验设想…" : models.length ? "发消息，或输入 / 调用命令" : "配置模型后开始对话"} rows={2} />
           {slashMatches.length > 0 && <div className="slash-menu" role="listbox" aria-label="Slash commands">{slashMatches.map((command, index) => <button role="option" aria-selected={index === 0} key={`${command.source}-${command.name}`} onClick={() => applySlashCommand(command)}><code>/{command.name}</code><span>{command.description}</span><i>{command.source}</i></button>)}</div>}
-          {images.length > 0 && <DraftImages key={imageScope} images={images} disabled={attachments.disabled}
+          {images.length > 0 && <ChatImages key={imageScope} images={images} disabled={attachments.disabled}
             remove={index => {
               setImages(current => current.filter((_, item) => item !== index));
               inputRef.current?.focus();
@@ -1243,7 +1243,10 @@ function MessageView({ message, compact, onInspect, onHandoff, workflowReceipt, 
     observer.observe(element);
     return () => observer.disconnect();
   }, [foldable, message.text]);
-  if (message.role === "user") return <div className="message user"><div className="user-bubble">{message.text}</div></div>;
+  if (message.role === "user") return <div className="message user"><div className="user-bubble">
+    {message.text}
+    {!!message.images?.length && <ChatImages images={message.images} />}
+  </div></div>;
   if (message.role === "thinking") return <details className="thinking"><summary>Thinking</summary><p>{message.text}</p></details>;
   if (message.role === "tool") return <button className={`tool-card ${message.error ? "failed" : ""}`} onClick={onInspect}><div><SquareTerminal size={15} /><strong>{message.toolName || "Tool result"}</strong><span>{message.error ? "failed" : message.done ? "completed" : "running"}</span></div><pre>{message.status || message.text || (message.done ? "无输出" : "Waiting for output…")}</pre></button>;
   const text = message.sources ? stripUnknownCitations(message.text, message.sources.length) : message.text;
