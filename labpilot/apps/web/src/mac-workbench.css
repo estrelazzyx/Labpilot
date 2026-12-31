@@ -89,16 +89,23 @@
 }
 [data-desktop] .header-actions .connection[data-ready=true]::before { background: #2ba982; }
 
-/* A compact project heading stays directly above the shared, live composer. */
+/* Keep the workspace quiet behind a new project question. */
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=false] {
+  background:
+    radial-gradient(ellipse 50% 48% at 75% 28%, color-mix(in srgb, var(--wb-accent) 5%, transparent), transparent),
+    linear-gradient(160deg, color-mix(in srgb, var(--wb-raised) 36%, var(--wb-page)), var(--wb-page) 57%);
+}
+[data-desktop] .desktop-dialogue-surface[data-launch-task=true] .composer-area { background: transparent; }
 [data-desktop] .desktop-dialogue-surface[data-launch-task=true] .empty-chat {
   position: relative;
   isolation: isolate;
   container: research-intro / inline-size;
-  padding-block: 24px 16px;
+  padding-block: 22px 18px;
 }
 [data-desktop] .launcher-project {
-  background: transparent;
-  padding: 0;
+  background: color-mix(in srgb, var(--wb-selected) 75%, transparent);
+  padding: 5px 10px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 520;
   color: var(--wb-accent);
@@ -111,8 +118,8 @@
   inset-inline-end: var(--workspace-gutter);
   top: 50%;
   transform: translateY(-50%);
-  width: 41%;
-  max-width: 322px;
+  width: 43%;
+  max-width: 336px;
   max-height: 100%;
   color: var(--wb-accent);
 }
@@ -196,7 +203,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: calc(var(--workspace-reading) - 2 * var(--workspace-gutter));
   margin: 14px auto 0;
-  gap: 4px;
+  gap: 10px;
 }
 [data-desktop] .research-starters button {
   --mark: var(--wb-accent);
@@ -211,9 +218,9 @@
   text-align: left;
   padding: 0;
   white-space: nowrap;
-  border: none;
+  border: 1px solid var(--soft-line);
   border-radius: 12px;
-  background: transparent;
+  background: color-mix(in srgb, var(--wb-surface) 82%, transparent);
 }
 [data-desktop] .research-starters button:nth-child(2) { --mark: color-mix(in srgb, #00958f 78%, var(--wb-text)); }
 [data-desktop] .research-starters button:nth-child(3) { --mark: color-mix(in srgb, #337cd8 76%, var(--wb-text)); }
@@ -230,6 +237,7 @@
 [data-desktop] .starter-copy { display: grid; gap: 3px; line-height: 1.35; }
 [data-desktop] .starter-copy small { font-size: 11.5px; font-weight: 420; color: var(--wb-muted); }
 [data-desktop] .research-starters button:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--mark) 42%, var(--wb-border));
   background: color-mix(in srgb, var(--mark) 7%, var(--wb-page));
 }
 [data-desktop] .research-starters button:active { background: color-mix(in srgb, var(--mark) 13%, var(--wb-page)); }
@@ -243,6 +251,65 @@
   [data-desktop] .research-starters button { gap: 7px; }
   [data-desktop] .starter-copy small { display: none; }
   [data-desktop] .starter-mark { width: 26px; height: 26px; border-radius: 8px; }
+}
+/* Only show previous work in the current project, with a stable height while typing. */
+[data-desktop] .launch-recent {
+  max-width: calc(var(--workspace-reading) - 2 * var(--workspace-gutter));
+  margin: 30px auto 0;
+  border-top: 1px solid var(--soft-line);
+  padding-top: 13px;
+}
+.launch-recent header, .launch-recent h2, .launch-recent button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.launch-recent header { justify-content: space-between; padding: 0 2px 5px 8px; }
+.launch-recent h2 { margin: 0; font-size: 13px; font-weight: 570; color: var(--wb-muted); }
+.launch-recent button {
+  background: transparent;
+  color: var(--wb-muted);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.launch-recent header button { gap: 2px; }
+.launch-recent .launch-session { width: 100%; height: 38px; gap: 11px; text-align: start; }
+.launch-session span {
+  flex: 1;
+  min-width: 0;
+  color: var(--wb-text);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launch-session time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.launch-recent button:is(:hover:enabled, :focus-visible) { color: var(--wb-accent); background: var(--wb-selected); }
+.launch-recent button:is(:hover:enabled, :focus-visible) span { color: inherit; }
+@media (max-height: 790px) {
+  [data-desktop] .launch-recent { margin-top: 19px; padding-top: 9px; }
+  .launch-recent .launch-session:nth-of-type(n + 3) { display: none; }
+}
+@media (max-height: 710px) {
+  .launch-recent .launch-session:nth-of-type(n + 2) { display: none; }
+}
+@media (max-height: 640px) {
+  [data-desktop] .launch-recent { display: none; }
+  [data-desktop] .research-starters { gap: 6px; }
+  [data-desktop] .launcher-project { padding: 0; background: transparent; }
+}
+/* Keep the project and title visible when a full draft includes a row of images. */
+@media (min-height: 641px) and (max-height: 820px) {
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=false]:has(.draft-images) {
+    --starter-height: 20px;
+  }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true][data-docked=false]:has(.draft-images) .composer-hint:not(:empty) {
+    margin-top: 6px;
+  }
+  [data-desktop] .desktop-dialogue-surface[data-launch-task=true]:has(.launch-recent) .empty-chat { padding-block: 12px 8px; }
+  [data-desktop] .composer-area:has(.draft-images) .launch-recent { margin-top: 11px; padding-top: 7px; }
 }
 [data-desktop] .desktop-dialogue-surface .assistant-avatar {
   display: grid;

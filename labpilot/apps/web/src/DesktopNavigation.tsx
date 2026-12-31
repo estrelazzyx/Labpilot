@@ -112,14 +112,15 @@ export function DesktopProjects({ groups, project, active, onNavigate }: {
   </nav>;
 }
 
-export function CommandPalette({ groups, project, reports, onClose, onAction, busy }: {
+export function CommandPalette({ groups, project, reports, onClose, onAction, busy, initialCategory }: {
+  initialCategory: Category;
   groups: DesktopGroup[]; project: string; reports: boolean; onClose: () => void; onAction: (action: PaletteAction) => void; busy: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState(0);
-  const [category, setCategory] = useState<Category>("all");
+  const [category, setCategory] = useState<Category>(initialCategory);
   const queryParts = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
   const group = groups.find(item => item.project === project);
   const commands: Item[] = [
