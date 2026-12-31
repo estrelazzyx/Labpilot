@@ -74,6 +74,19 @@ await runTeamBrowser({
     }
     if (await has(".app-sidebar.collapsed")) await click(toggle);
     await until(() => has(".app-sidebar:not(.collapsed) .desktop-thread"), "Could not restore the desktop sidebar");
+    await size(1001, 641);
+    await click('.sidebar-bottom button[aria-label="知识库"]');
+    await until(() => has(".inspector .knowledge-panel"), "Could not open the inspector");
+    for (const height of [641, 492]) {
+      await size(1001, height);
+      assert.ok(await evaluate(`[...document.querySelectorAll(".research-starters button")].every(button => {
+        const box = button.getBoundingClientRect();
+        return box.width > 60 && button.scrollWidth <= button.clientWidth + 1 &&
+          button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })`), "Narrow columns clipped the quick actions");
+      await capture("04-inspector-" + height);
+    }
+    await click(".inspector-head > button");
     await size(1100, 641);
     await click(".desktop-run-trigger");
     await until(() => has(".desktop-runs[open]"), "Unable to dock the run panel");

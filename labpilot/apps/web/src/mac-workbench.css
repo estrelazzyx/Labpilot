@@ -252,6 +252,13 @@
   [data-desktop] .starter-copy small { display: none; }
   [data-desktop] .starter-mark { width: 26px; height: 26px; border-radius: 8px; }
 }
+/* The inspector and the sidebar can together leave just 323px for the quick actions. */
+@container starters (max-width: 430px) {
+  [data-desktop] .research-starters button { flex-direction: column; gap: 4px; }
+  @media (max-height: 640px) {
+    [data-desktop] .starter-mark { display: none; }
+  }
+}
 /* Only show previous work in the current project, with a stable height while typing. */
 [data-desktop] .launch-recent {
   max-width: calc(var(--workspace-reading) - 2 * var(--workspace-gutter));
