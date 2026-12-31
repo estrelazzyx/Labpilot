@@ -63,6 +63,7 @@ import { ProjectWork } from "./ProjectWork";
 import { desktopSpace } from "./agent/desktop-wire";
 import { MaterialResearch } from "./MaterialResearch";
 import { DialogueHandoff, type HandoffSource } from "./DialogueHandoff";
+import { DraftAction, DraftImages, imageTypes, useDraftImages } from "./DraftImages";
 import { useDesktopDraft } from "./agent/desktop-draft";
 import type { PrivateDraftCache } from "./agent/use-private-draft";
 import type { DesktopGroup, DesktopLocations, DesktopSpace, DesktopView, DialogueHandoffResult, DeliverableDetail } from "./agent/desktop-wire";
@@ -152,7 +153,7 @@ export default function App() {
   const draft = useDesktopDraft(draftScope, connected, knowledgeRequest, setInput);
   const draftWriter = useRef(draft.change);
   draftWriter.current = draft.change;
-  const pendingPrompt = useRef<{ id: string; text: string; key: string } | undefined>(undefined);
+  const pendingPrompt = useRef<{ id: string; text: string; key: string; images: ImageContent[] } | undefined>(undefined);
   const [state, setState] = useState<RpcState | null>(null);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [modelsLoaded, setModelsLoaded] = useState(false);
@@ -221,6 +222,10 @@ export default function App() {
   }, []);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const imageScope = JSON.stringify([connectionEpoch, project, desktop ? draftScope : state?.sessionId,
+    library?.id, navigating, showTeams, connected]);
+  const attachments = useDraftImages(imageScope, !!library || navigating || sending || showTeams, images,
+    batch => setImages(current => [...current, ...batch]));
   const [notice, setNotice] = useState("");
   const [extensionRequests, setExtensionRequests] = useState<ExtensionUIRequest[]>([]);
   const extensionRequest = extensionRequests[0] ?? null;
@@ -322,7 +327,8 @@ export default function App() {
   const acceptPrompt = (submitted: NonNullable<typeof pendingPrompt.current>) => {
     if (pendingPrompt.current?.id !== submitted.id) return;
     pendingPrompt.current = undefined;
-    if (dialogueDraftKey.current === submitted.key && currentDraft.current.input === submitted.text) {
+    if (dialogueDraftKey.current === submitted.key && currentDraft.current.input === submitted.text &&
+      currentDraft.current.images === submitted.images) {
       currentDraft.current = { input: "", images: [] };
       setInput("");
       setImages([]);
@@ -617,7 +623,7 @@ export default function App() {
 
   const sendPrompt = async () => {
     const text = input.trim();
-    if ((!text && images.length === 0) || !connected || !canSendInput || sending || pendingPrompt.current || (desktop && navigationLock.current) ||
+    if ((!text && images.length === 0) || !connected || !canSendInput || sending || attachments.reading || pendingPrompt.current || (desktop && navigationLock.current) ||
       ((library || desktop) && state?.isStreaming) || (library && !text)) return;
     const original = input;
     const attachedImages = images;
@@ -629,7 +635,7 @@ export default function App() {
     followsLatest.current = true;
     setShowLatest(false);
     setMessages(previous => [...previous, { id: messageId, role: "user", text: text || `[${images.length} 张图片]`, done: true }]);
-    const tracked = desktop && !library ? { id: crypto.randomUUID(), text: original, key: dialogueDraftKey.current } : undefined;
+    const tracked = desktop && !library ? { id: crypto.randomUUID(), text: original, images: attachedImages, key: dialogueDraftKey.current } : undefined;
     if (tracked) pendingPrompt.current = tracked;
     else if (!desktop) { setInput(""); setImages([]); }
     try {
@@ -1107,25 +1113,45 @@ export default function App() {
         {thinkingFeedback && <div className="composer-error composer-notice" role="status">{thinkingFeedback}</div>}
         {notice && <div className="composer-error composer-notice" role="status"><span>{notice}</span><button aria-label="关闭通知" onClick={() => setNotice("")}><X size={15} /></button></div>}
         {error && <div className="composer-error" role="alert"><span>{error}</span><button aria-label="关闭错误提示" onClick={() => setError("")}><X size={15} /></button></div>}
-        <div className="composer"><textarea ref={inputRef} aria-label="向 LabPilot 助手发送消息" value={input} maxLength={desktop ? 12_000 : undefined} onChange={event => editInput(event.target.value)} onKeyDown={event => {
+        {attachments.problem && <div className="composer-error" role="alert"><span>{attachments.problem}</span>
+          <button aria-label="关闭错误提示" onClick={attachments.dismiss}><X size={15} /></button></div>}
+        <div className="composer"><textarea ref={inputRef} onPaste={attachments.paste} aria-label="向 LabPilot 助手发送消息" value={input} maxLength={desktop ? 12_000 : undefined} onChange={event => editInput(event.target.value)} onKeyDown={event => {
           if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
           event.preventDefault();
           if (slashMatches.length > 0) { applySlashCommand(slashMatches[0]); return; }
           void sendPrompt();
         }} placeholder={launchTask ? "描述你的问题、目标或实验设想…" : models.length ? "发消息，或输入 / 调用命令" : "配置模型后开始对话"} rows={2} />
           {slashMatches.length > 0 && <div className="slash-menu" role="listbox" aria-label="Slash commands">{slashMatches.map((command, index) => <button role="option" aria-selected={index === 0} key={`${command.source}-${command.name}`} onClick={() => applySlashCommand(command)}><code>/{command.name}</code><span>{command.description}</span><i>{command.source}</i></button>)}</div>}
-          {images.length > 0 && <div className="attachment-strip">{images.map((image, index) => <div className="attachment" key={`${image.mimeType}-${index}`}><span>Image {index + 1}</span><button aria-label={`Remove image ${index + 1}`} onClick={() => setImages(current => current.filter((_, itemIndex) => itemIndex !== index))}><X size={13} /></button></div>)}</div>}
+          {images.length > 0 && <DraftImages key={imageScope} images={images} disabled={attachments.disabled}
+            remove={index => {
+              setImages(current => current.filter((_, item) => item !== index));
+              inputRef.current?.focus();
+            }} />}
+          {attachments.reading && <div className="draft-reading" role="status">正在读取图片…</div>}
           <div className="composer-bottom">{desktop && !library && <div className="material-research-entry"><button ref={materialTrigger} type="button"
           disabled={!connected || navigating || sending || !!state?.isStreaming} onClick={() => setMaterialOpen(true)}>
           <Search size={15} aria-hidden="true" />用资料研究</button></div>}
-            <label className="icon-action" aria-label="Attach image"><Paperclip size={18} /><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={Boolean(library)} onChange={async event => { const file = event.target.files?.[0]; if (!file) return; if (file.size > 10 * 1024 * 1024) { setError("Images must be smaller than 10 MB."); return; } const encoded = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? ""); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); }); setImages(current => [...current, { type: "image", data: encoded, mimeType: file.type }]); event.target.value = ""; }} /></label>
+            <label className="icon-action" title={library ? "知识库问答仅支持文字" : "添加图片，也可直接粘贴"}>
+              <Paperclip size={18} aria-hidden="true" />
+              <input type="file" accept={imageTypes} multiple aria-label="添加图片" disabled={attachments.disabled}
+                onChange={event => {
+                  const files = Array.from(event.currentTarget.files ?? []);
+                  event.currentTarget.value = "";
+                  void attachments.add(files);
+                }} />
+            </label>
             <div className="composer-options" ref={composerOptionsRef}>
               <Picker open={showPermissions} label={permissionLabels[permission]} ariaLabel="Permission mode" icon={<Shield size={13} />} onToggle={() => { setShowPermissions(!showPermissions); setShowModels(false); setShowLevels(false); }}>{(Object.keys(permissionLabels) as PermissionMode[]).map(mode => <button disabled={Boolean(library) && mode !== "read-only"} key={mode} className={permission === mode ? "selected" : ""} onClick={() => { sendCommand({ type: "set_permission", mode }); setShowPermissions(false); }}><strong>{permissionLabels[mode]}</strong><small>{mode === "read-only" ? "仅允许安全读取工具" : mode === "confirm" ? "编辑或运行命令前确认" : "允许已配置的全部工具"}</small></button>)}</Picker>
               <Picker open={showModels} label={hasConfiguredModel ? state?.model?.name || state?.model?.id || "选择模型" : "选择模型"} ariaLabel="对话模型" onToggle={() => { setShowModels(!showModels); setShowPermissions(false); setShowLevels(false); }}>{models.length ? models.map(model => <button key={`${model.provider}/${model.id}`} className={state?.model?.provider === model.provider && state.model.id === model.id ? "selected" : ""} onClick={() => { sendCommand({ type: "set_model", provider: model.provider, modelId: model.id }); setShowModels(false); }}><strong>{model.name || model.id}</strong><small>{model.provider} · {model.id}</small></button>) : <><span className="menu-empty">尚未配置模型</span><button className="configure-models" onClick={openSettings}><Settings2 size={14} /> 配置模型</button></>}</Picker>
               <Picker open={showLevels} label={thinkingBusy ? "确认中…" : thinkingReason ? "思考不可用" : state?.thinkingLevel || "thinking"} ariaLabel="Thinking level" onToggle={() => { setShowLevels(!showLevels); setShowModels(false); setShowPermissions(false); }} className="level-picker">{thinkingReason && <span className="menu-empty">{thinkingReason}</span>}{levels.map(level => <button disabled={!connected || thinkingBusy || Boolean(thinkingReason)} key={level} className={state?.thinkingLevel === level ? "selected" : ""} onClick={() => { void setThinking(level); setShowLevels(false); }}>{level}</button>)}</Picker>
             </div>
-            {desktop && input && <button className="clear-draft" type="button" onClick={() => editInput("")}>清除草稿</button>}
-            <button className="send-button" aria-label={state?.isStreaming ? "停止对话回复" : "发送消息"} onClick={state?.isStreaming ? () => sendCommand({ type: "abort", sessionId: state.sessionId }) : sendPrompt} disabled={!connected || (!state?.isStreaming && (sending || (desktop && navigating) || (!input.trim() && images.length === 0) || !canSendInput))}>{state?.isStreaming ? <CircleStop size={18} /> : desktop ? <ArrowUp size={19} strokeWidth={2.2} /> : <Send size={17} />}</button>
+            {desktop && <DraftAction key={imageScope} input={input} images={images} disabled={attachments.reading || sending}
+              update={next => {
+                editInput(next.input);
+                setImages(next.images);
+                inputRef.current?.focus();
+              }} />}
+            <button className="send-button" aria-label={state?.isStreaming ? "停止对话回复" : "发送消息"} onClick={state?.isStreaming ? () => sendCommand({ type: "abort", sessionId: state.sessionId }) : sendPrompt} disabled={!connected || (!state?.isStreaming && (sending || attachments.reading || (desktop && navigating) || (!input.trim() && images.length === 0) || !canSendInput))}>{state?.isStreaming ? <CircleStop size={18} /> : desktop ? <ArrowUp size={19} strokeWidth={2.2} /> : <Send size={17} />}</button>
           </div>
         </div>
         {launchTask && hasConfiguredModel && !input && !images.length && !sending && !state?.isStreaming
