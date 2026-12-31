@@ -1,0 +1,79 @@
+[data-desktop] .header-actions .dialogue-find-trigger,
+[data-desktop] .dialogue-find button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-muted);
+  border: 0;
+}
+[data-desktop] .dialogue-find button:hover:enabled,
+[data-desktop] .header-actions .dialogue-find-trigger:is([aria-expanded=true], :hover) {
+  color: var(--wb-accent);
+  background: var(--wb-selected);
+}
+/* A docked inspector can leave less room than the window width suggests. */
+[data-desktop] .chat-header:has(.dialogue-find-trigger) { container: dialogue-bar / inline-size; }
+@container dialogue-bar (max-width: 530px) {
+  [data-desktop] .workbench-activity .desktop-run-trigger span { display: none; }
+  [data-desktop] .workbench-path .project-picker { max-width: 114px; }
+}
+@container dialogue-bar (max-width: 430px) {
+  [data-desktop] .header-actions { gap: 2px; }
+  [data-desktop] .workbench-path .project-picker { width: 49px; }
+  [data-desktop] .workbench-path .workspace-name > span,
+  [data-desktop] .workbench-path > svg { display: none; }
+}
+.dialogue-find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 12px 6px 17px;
+  background: var(--wb-side);
+  color: var(--wb-muted);
+  border-bottom: 1px solid var(--wb-border);
+}
+[data-desktop] .dialogue-find input {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 8px;
+  margin-inline: 4px;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-surface);
+  color: var(--wb-text);
+  border-radius: 8px;
+}
+.dialogue-find [role=status] {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 3px;
+}
+::highlight(dialogue-matches) {
+  background-color: #ffcc494a;
+}
+::highlight(dialogue-current) {
+  color: #271a00;
+  background-color: #ffda70;
+}
+[data-desktop] .desktop-dialogue-surface [data-find-active=true] {
+  box-shadow: -6px 0 0 -3px var(--wb-accent);
+  outline: 3px solid transparent;
+}
+[data-desktop] .desktop-dialogue-surface .dialogue-reply-text[data-find-active=true] {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: none;
+  overflow: visible;
+  mask-image: none;
+}
+[data-desktop] .dialogue-reply-text[data-find-active=true]:is([data-folded=true], [data-clipped=true]) + .reply-actions .dialogue-fold {
+  display: none;
+}

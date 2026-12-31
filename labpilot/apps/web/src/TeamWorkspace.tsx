@@ -729,7 +729,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   };
 
   useEffect(() => {
-    if (!desktop) return;
+    if (!desktop || !headingTarget) return;
     const listener = (event: KeyboardEvent) => {
       if (!event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.isComposing
         || event.key.toLowerCase() !== DEFAULT_APP_KEYBINDINGS.findConversation.key || event.defaultPrevented
@@ -741,7 +741,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [desktop]);
+  }, [desktop, headingTarget]);
   const latestPersisted = history?.messages.at(-1)?.id;
   useEffect(() => {
     if (!findOpen || !query.trim() || !connected) { lastFind.current = ""; return; }
