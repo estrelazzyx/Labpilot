@@ -832,14 +832,22 @@ export default function App() {
     bridge.reconnect(endpoint, token);
   };
 
+  // Wait for the dialog's own close() cleanup, which can restore the old WebKit
+  // focus. A later animation frame could steal focus from the next interaction.
+  const panelReturn = useRef<(() => HTMLElement | null) | null>(null);
+  useEffect(() => {
+    const target = panelReturn.current;
+    if (!target) return;
+    panelReturn.current = null;
+    if (!document.querySelector("dialog:modal, [aria-modal=true]")) target()?.focus({ preventScroll: true });
+  }, [palette, showRunCenter, projectWorkOpen, showOfflineExample, materialOpen]);
+
   const closePalette = useCallback(() => {
+    panelReturn.current = () => {
+      const previous = paletteReturn.current;
+      return previous?.isConnected && previous.getClientRects().length ? previous : paletteTrigger.current;
+    };
     setPalette(false);
-    requestAnimationFrame(() => {
-      if (!document.querySelector("dialog[open], [aria-modal=true]")) {
-        const previous = paletteReturn.current;
-        (previous?.isConnected && previous.getClientRects().length ? previous : paletteTrigger.current)?.focus({ preventScroll: true });
-      }
-    });
   }, []);
   const openPalette = useCallback((category: "all" | "conversation" = "all", trigger?: HTMLElement) => {
     paletteReturn.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -918,12 +926,12 @@ export default function App() {
     setShowTerminal(false);
   };
   const closeRuns = () => {
+    panelReturn.current = () => runTrigger.current;
     setShowRunCenter(false);
-    requestAnimationFrame(() => runTrigger.current?.focus({ preventScroll: true }));
   };
   const closeProjectWork = () => {
+    panelReturn.current = () => projectWorkTrigger.current;
     setProjectWorkOpen(false);
-    requestAnimationFrame(() => projectWorkTrigger.current?.focus({ preventScroll: true }));
   };
   const openDelivery = (item: DeliverableDetail, continueReport: boolean) => {
     if (item.view.project !== project || !connected || navigating || (continueReport && !item.canContinue)) return;
@@ -1341,7 +1349,7 @@ export default function App() {
     {palette && desktop && <CommandPalette initialCategory={palette} groups={desktopGroups} project={project} reports={showTeams} onClose={closePalette} onAction={activateDesktop}
       busy={!connected || navigating || !!state?.isStreaming} />}
     {showOfflineExample && <OfflineResearchExample onClose={() => {
-      setShowOfflineExample(false); requestAnimationFrame(() => offlineExampleTrigger.current?.focus());
+      panelReturn.current = () => offlineExampleTrigger.current; setShowOfflineExample(false);
     }} onSetup={() => { setShowOfflineExample(false); setShowFirstModel(true); }} />}
     {showFirstModel && <FirstModelSetup trigger={firstModelTrigger.current} connected={connected}
       onClose={() => setShowFirstModel(false)} onSave={configureFirstModel} onAdvanced={section => {
@@ -1353,7 +1361,7 @@ export default function App() {
     {materialOpen && !showTeams && <MaterialResearch key={project} connected={connected} request={teamRequest}
       onTeam={() => { setMaterialOpen(false); void selectDesktopSpace("team"); }}
       onRun={(view, turn) => { setMaterialOpen(false); void navigateDesktop(view, turn); }}
-      onClose={() => { setMaterialOpen(false); requestAnimationFrame(() => materialTrigger.current?.focus()); }} />}
+      onClose={() => { panelReturn.current = () => materialTrigger.current; setMaterialOpen(false); }} />}
     {handoffSource && !showTeams && <DialogueHandoff source={handoffSource} connected={connected} request={teamRequest}
       onClose={() => setHandoffSource(undefined)} onOpen={(view, turn) => void navigateDesktop(view, turn)}
       onSubmitted={result => {
