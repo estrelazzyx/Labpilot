@@ -118,7 +118,7 @@ export default function App() {
   const [draftScope, setDraftScope] = useState("");
   const dialogueDrafts = useRef(new Map<string, { input: string; images: ImageContent[] }>());
   const desktopReady = useRef(false);
-  const navigationLock = useRef(false);
+  const navigationLock = useRef<"local" | "cross-project" | null>(null);
   const focusNewDraft = useRef(false);
   const paletteTrigger = useRef<HTMLButtonElement>(null);
   const paletteReturn = useRef<HTMLElement | null>(null);
@@ -266,7 +266,7 @@ export default function App() {
   };
 
   const refreshDesktop = useCallback(() => {
-    if (!desktop) return;
+    if (!desktop || navigationLock.current === "cross-project") return;
     void bridge.request({ type: "desktop_index" }).then(result => setDesktopGroups(result as DesktopGroup[])).catch(() => {});
   }, [bridge, desktop]);
 
@@ -323,7 +323,7 @@ export default function App() {
       desktopDialogue.current = view;
     }
     setNavigating(false);
-    navigationLock.current = false;
+    navigationLock.current = null;
   };
 
   const refreshSession = () => {
@@ -395,7 +395,7 @@ export default function App() {
       }
       if (message.kind === "disconnected") {
         desktopReady.current = false;
-        navigationLock.current = false;
+        navigationLock.current = null;
         setNavigating(false);
         setConnected(false);
         setReconnecting(true);
@@ -412,7 +412,7 @@ export default function App() {
           return;
         }
         desktopReady.current = false;
-        navigationLock.current = false;
+        navigationLock.current = null;
         setNavigating(false);
         setConnected(false);
         setNotice("");
@@ -506,6 +506,9 @@ export default function App() {
         return;
       }
       if (desktop && event?.type === "desktop_view") {
+        // A visit from the previous project may still be in flight. A project switch
+        // starts a new RPC process and only its ready event can complete navigation.
+        if (navigationLock.current === "cross-project") return;
         applyDesktopLocations(event as DesktopLocations, scope.current.project, scope.current.library, false);
         return;
       }
@@ -864,7 +867,7 @@ export default function App() {
 
   const selectDesktopSpace = async (space: DesktopSpace, selected = project) => {
     if (!connected || navigationLock.current || (selected !== project && (sending || state?.isStreaming))) return;
-    navigationLock.current = true;
+    navigationLock.current = selected === project ? "local" : "cross-project";
     setNavigating(true);
     setShowRunCenter(false);
     setShowInspector(false);
@@ -873,7 +876,7 @@ export default function App() {
       if (window.innerWidth <= 850) setSidebarOpen(false);
     }
     catch (failure) {
-      navigationLock.current = false;
+      navigationLock.current = null;
       setNavigating(false);
       setError((failure as Error).message);
     }
@@ -890,7 +893,7 @@ export default function App() {
   const navigateDesktop = async (target: DesktopView, workflowTurn?: string, reportId?: string) => {
     const preservesRpc = desktopSpace(target) === "team" && target.project === project;
     if (!connected || navigationLock.current || (!preservesRpc && (sending || state?.isStreaming))) return;
-    navigationLock.current = true;
+    navigationLock.current = target.project === project ? "local" : "cross-project";
     focusNewDraft.current = target.kind === "draft";
     setNavigating(true);
     setError("");
@@ -905,7 +908,7 @@ export default function App() {
       else if (palette) closePalette();
     } catch (failure) {
       focusNewDraft.current = false;
-      navigationLock.current = false;
+      navigationLock.current = null;
       setNavigating(false);
       if (palette) closePalette();
       setError((failure as Error).message);
