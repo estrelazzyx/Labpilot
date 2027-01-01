@@ -32,10 +32,22 @@ await runTeamBrowser({
       await until(async () => !await has(panel), panel + " did not close");
       await evaluate("window.resumeFrames()");
     };
-    const openAndClose = async () => {
+    const openAndClose = async (restorePrior = false) => {
       await click(field);
       await key("k", "KeyK", 75, 4);
       await until(() => has(".desktop-palette[open] input:focus"), "Palette not focused");
+      // WebKit restores the previously focused element from dialog.close(), even
+      // when React has detached the dialog and a different target was requested.
+      if (restorePrior) await evaluate(`(() => {
+        const dialog = document.querySelector(".desktop-palette");
+        const previous = document.querySelector(".workspace-tools summary");
+        const close = dialog.close.bind(dialog);
+        dialog.close = () => {
+          close();
+          previous.focus();
+          window.priorFocusRestored = document.activeElement === previous;
+        };
+      })()`);
       await deferClose(".desktop-palette", () => key("Escape", "Escape", 27));
     };
     await openAndClose();
@@ -55,7 +67,8 @@ await runTeamBrowser({
     assert.ok(await has(actions + " input:focus"), "A pending frame dismissed the title editor");
     await key("Escape", "Escape", 27);
     await until(async () => !await has(actions), "Rename did not close");
-    await openAndClose();
+    await openAndClose(true);
+    assert.equal(await evaluate("window.priorFocusRestored"), true, "Dialog cleanup did not restore prior focus");
     assert.ok(await has(field + ":focus"), "Closing the palette left the draft waiting for a frame");
     await evaluate("window.flushFrames()");
     await until(() => has(field + ":focus"), "Normal dismissal did not restore focus");

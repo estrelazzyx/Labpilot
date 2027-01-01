@@ -832,10 +832,10 @@ export default function App() {
     bridge.reconnect(endpoint, token);
   };
 
-  // Restore focus after the closing dialog has released its target, before a later
-  // animation frame could take focus away from a newly opened menu or editor.
+  // Wait for the dialog's own close() cleanup, which can restore the old WebKit
+  // focus. A later animation frame could steal focus from the next interaction.
   const panelReturn = useRef<(() => HTMLElement | null) | null>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const target = panelReturn.current;
     if (!target) return;
     panelReturn.current = null;
