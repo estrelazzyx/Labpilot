@@ -87,6 +87,12 @@ const desktopTools = [["context", "上下文"], ["knowledge", "知识库"], ["gi
 const webTools = [["terminal", "终端"], ["connection", "连接"], ["context", "上下文"], ["knowledge", "知识库"]] as const;
 type InspectorTab = (typeof desktopTools | typeof webTools)[number][0];
 
+type DialogueDraft = {
+  input: string;
+  images: ImageContent[];
+  position?: { selection: [number, number, HTMLTextAreaElement["selectionDirection"]]; top: number; atEnd: boolean };
+};
+
 const starterPrompts = [
   ["了解项目", "梳理这个项目的结构，说明核心模块与运行方式。"],
   ["实现功能", "帮我实现一个新功能，先讨论方案再开始修改。"],
@@ -117,7 +123,7 @@ export default function App() {
   const dialogueDraftKey = useRef("");
   const blankSession = useRef<string | undefined>(undefined);
   const [draftScope, setDraftScope] = useState("");
-  const dialogueDrafts = useRef(new Map<string, { input: string; images: ImageContent[] }>());
+  const dialogueDrafts = useRef(new Map<string, DialogueDraft>());
   const desktopReady = useRef(false);
   const navigationLock = useRef<"local" | "cross-project" | null>(null);
   const focusNewDraft = useRef(false);
@@ -309,7 +315,19 @@ export default function App() {
       if (dialogueDraftKey.current !== key) {
         if (dialogueDraftKey.current && (currentDraft.current.input || currentDraft.current.images.length)) {
           dialogueDrafts.current.delete(dialogueDraftKey.current);
-          dialogueDrafts.current.set(dialogueDraftKey.current, currentDraft.current);
+          const saved: DialogueDraft = { ...currentDraft.current };
+          const field = inputRef.current;
+          if (field && field.value === saved.input) {
+            // The dialogue can be hidden behind the team view when switching projects.
+            const { top, atEnd } = draftViewport.current;
+            saved.position = {
+              selection: [field.selectionStart, field.selectionEnd, field.selectionDirection],
+              top: field.clientHeight ? field.scrollTop : top,
+              atEnd: field.selectionStart === field.value.length && (field.clientHeight
+                ? field.scrollTop >= field.scrollHeight - field.clientHeight - 2 : atEnd),
+            };
+          }
+          dialogueDrafts.current.set(dialogueDraftKey.current, saved);
           if (dialogueDrafts.current.size > 16) dialogueDrafts.current.delete(dialogueDrafts.current.keys().next().value!);
         } else dialogueDrafts.current.delete(dialogueDraftKey.current);
         dialogueDraftKey.current = key;
@@ -994,7 +1012,7 @@ export default function App() {
   const finder = useDialogueFind(desktop && !showTeams && !navigating && !sidebarDrawer && messages.length > 0,
     draftScope, chatScroll, followsLatest);
   const measuredChat = useRef({ width: 0, height: 0 });
-  const draftViewport = useRef({ width: 0, height: 0, overflow: 0, atEnd: true });
+  const draftViewport = useRef({ width: 0, height: 0, overflow: 0, top: 0, atEnd: true });
   const draftAtEnd = useCallback((field: HTMLTextAreaElement) => {
     const last = draftViewport.current;
     const resized = last.width !== field.clientWidth || last.height !== field.clientHeight;
@@ -1002,7 +1020,7 @@ export default function App() {
   }, []);
   const rememberDraftView = useCallback((field: HTMLTextAreaElement) => {
     const width = field.clientWidth, height = field.clientHeight, overflow = field.scrollHeight - height;
-    draftViewport.current = { width, height, overflow, atEnd: field.scrollTop >= overflow - 2 };
+    draftViewport.current = { width, height, overflow, top: field.scrollTop, atEnd: field.scrollTop >= overflow - 2 };
   }, []);
   const composerDocked = desktop && showTerminal && !terminalCollapsed && !showRunCenter && !library;
   const sizeComposer = useCallback(() => {
@@ -1024,12 +1042,24 @@ export default function App() {
   }, [desktop, showTeams, input, launchTask, composerDocked, sizeComposer]);
   useLayoutEffect(() => {
     const field = inputRef.current;
+    if (!desktop || showTeams || !field?.clientWidth) return;
+    const saved = dialogueDrafts.current.get(draftScope);
+    dialogueDrafts.current.delete(draftScope);
+    if (!saved?.position || saved.input !== field.value) return;
+    // Apply once after sizing, without moving focus away from the navigation control.
+    field.setSelectionRange(...saved.position.selection);
+    field.scrollTop = saved.position.atEnd ? field.scrollHeight : saved.position.top;
+    rememberDraftView(field);
+  }, [desktop, showTeams, draftScope, rememberDraftView]);
+  useLayoutEffect(() => {
+    const field = inputRef.current;
     const pane = chatScroll.current;
     if (!desktop || !field || !pane) return;
     // WebKit can clamp scrollTop and emit scroll before ResizeObserver sees a window resize.
     const onScroll = () => {
       const last = draftViewport.current;
       if (field.clientWidth === last.width && field.clientHeight === last.height) {
+        last.top = field.scrollTop;
         last.atEnd = field.scrollTop >= last.overflow - 2;
       }
     };
