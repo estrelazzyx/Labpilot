@@ -131,13 +131,19 @@ export default function App() {
   const [teamReportTarget, setTeamReportTarget] = useState<HTMLDivElement | null>(null);
   const [teamNavigation, setTeamNavigation] = useState<HTMLDivElement | null>(null);
   const [teamHeading, setTeamHeading] = useState<HTMLDivElement | null>(null);
+  const teamSurface = useRef<HTMLDivElement>(null);
   const [teamFocusRequest, setTeamFocusRequest] = useState(0);
-  const focusTeamChat = useCallback(() => {
+  const focusTeamContent = useCallback(() => {
     if (window.matchMedia("(max-width: 850px)").matches) setSidebarOpen(false);
     setTeamFocusRequest(request => request + 1);
   }, []);
   useLayoutEffect(() => {
-    if (teamFocusRequest) teamHeading?.querySelector<HTMLElement>(".team-chat-heading")?.focus({ preventScroll: true });
+    if (!teamFocusRequest) return;
+    const editor = teamSurface.current?.querySelector<HTMLElement>(".team-editor");
+    if (editor) editor.scrollTop = 0;
+    const destination = teamHeading?.querySelector<HTMLElement>(".team-chat-heading")
+      ?? teamSurface.current?.querySelector<HTMLElement>(".team-editor-grid > label input, .team-research-template > header button, .team-empty h2");
+    destination?.focus({ preventScroll: true });
   }, [teamFocusRequest, teamHeading]);
   const bridge = useMemo(() => new AgentBridge(), []);
   const knowledgeRequest = useCallback((command: Parameters<AgentBridge["request"]>[0]) => bridge.request(command), [bridge]);
@@ -1076,19 +1082,21 @@ export default function App() {
       else if (sendCommand({ type: "set_project", path })) setMessages([]);
     }} />;
 
-  return <div className="desktop-shell" data-desktop={desktop ? "true" : undefined}>
+  // The team controls use a portal into the sidebar. Handle both React paths at their common ancestor.
+  return <div className="desktop-shell" data-desktop={desktop ? "true" : undefined} onKeyDown={event => {
+    if (sidebarDrawer && event.key === "Escape" && !event.defaultPrevented &&
+      !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229 &&
+      event.target instanceof Element && event.target.closest(".app-sidebar")) {
+      event.preventDefault();
+      setSidebarOpen(false);
+      sidebarToggle.current?.focus();
+    }
+  }}>
     {sidebarDrawer && <div className="desktop-sidebar-scrim" aria-hidden="true" onClick={() => {
       setSidebarOpen(false);
       sidebarToggle.current?.focus();
     }} />}
-    <aside className={`app-sidebar ${sidebarOpen ? "" : "collapsed"}`} aria-label={desktop ? "工作台侧栏" : undefined}
-      onKeyDown={event => {
-        if (sidebarDrawer && event.key === "Escape" && !event.defaultPrevented &&
-          !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
-          setSidebarOpen(false);
-          sidebarToggle.current?.focus();
-        }
-      }}>
+    <aside className={`app-sidebar ${sidebarOpen ? "" : "collapsed"}`} aria-label={desktop ? "工作台侧栏" : undefined}>
       <div className="sidebar-brand"><span className="brand-symbol">{desktop ? <Compass size={21} strokeWidth={1.7} /> : <SquareTerminal size={19} />}</span>
         {sidebarOpen && <strong>LabPilot <small>工作台</small></strong>}
         <button ref={sidebarToggle} type="button" aria-label="切换侧栏" aria-expanded={sidebarOpen} onClick={event => {
@@ -1199,13 +1207,13 @@ export default function App() {
           </div>
         </details> : <button aria-label="打开上下文" title="上下文" onClick={() => openInspector("context")}><Settings2 size={17} /></button>}
       </div></header>
-      {(showTeams || (desktop && teamMounted)) && <div className="desktop-team-surface" hidden={!showTeams}>
+      {(showTeams || (desktop && teamMounted)) && <div className="desktop-team-surface" ref={teamSurface} hidden={!showTeams}>
         <TeamWorkspace key={JSON.stringify([connectionEpoch, project, desktopRoute, desktopRouteEpoch])} project={project} connected={connected && !navigating && showTeams}
           initialTeam={desktopRoute?.kind === "team" && desktopRoute.project === project ? desktopRoute : undefined} onDesktopVisit={visitDesktop}
           workflowTarget={workflowTarget?.project === project ? workflowTarget : undefined}
           onWorkflowOpened={() => setWorkflowTarget(undefined)}
           drafts={desktop ? teamDrafts.current : undefined} privateDrafts={privateDrafts.current} expandedMessages={expandedTeamMessages.current}
-          models={models} modelsLoaded={modelsLoaded} request={teamRequest} desktop={desktop} navigationTarget={teamNavigation} headingTarget={showTeams ? teamHeading : null} onDesktopChatSelect={focusTeamChat}
+          models={models} modelsLoaded={modelsLoaded} request={teamRequest} desktop={desktop} navigationTarget={teamNavigation} headingTarget={showTeams ? teamHeading : null} onDesktopNavigate={focusTeamContent}
           runCenterOpen={showRunCenter} reportTarget={teamReportTarget} reportOpenRequest={reportOpenRequest} externalReport={externalReport?.project === project ? externalReport : undefined}
           onReportDismiss={() => setExternalReport(undefined)} onReportVisit={() => setShowRunCenter(false)}
           onOpenProviders={(section, trigger) => showProviderSettings(section, true, trigger)} />
