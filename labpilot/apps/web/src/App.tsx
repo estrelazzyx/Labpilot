@@ -215,22 +215,17 @@ export default function App() {
   const sidebarToggle = useRef<HTMLButtonElement>(null);
   const [compactSidebar, setCompactSidebar] = useState(() => window.innerWidth <= 850);
   useEffect(() => {
-    if (!desktop) return;
     const query = window.matchMedia("(max-width: 850px)");
-    const sync = () => setCompactSidebar(query.matches);
+    const sync = () => {
+      // Avoid a transient open drawer that makes the active conversation inert.
+      if (query.matches) setSidebarOpen(false);
+      setCompactSidebar(query.matches);
+    };
     query.addEventListener("change", sync);
     sync();
     return () => query.removeEventListener("change", sync);
-  }, [desktop]);
-  const sidebarDrawer = desktop && compactSidebar && sidebarOpen;
-  useEffect(() => {
-    const compact = window.matchMedia("(max-width: 850px)");
-    const collapse = (event: MediaQueryListEvent) => {
-      if (event.matches) setSidebarOpen(false);
-    };
-    compact.addEventListener("change", collapse);
-    return () => compact.removeEventListener("change", collapse);
   }, []);
+  const sidebarDrawer = desktop && compactSidebar && sidebarOpen;
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const imageScope = JSON.stringify([connectionEpoch, project, desktop ? draftScope : state?.sessionId,
