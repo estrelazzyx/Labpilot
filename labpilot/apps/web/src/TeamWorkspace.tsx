@@ -61,11 +61,11 @@ const draftRole = (role: TeamRole): TeamRole => ({ id: role.id, name: role.name,
   skillIds: role.skillGuides?.map(skill => skill.id) });
 const teamDraft = (team: Team): TeamDraft => ({ name: team.name, main: draftRole(team.main), roles: team.roles.map(draftRole), libraryId: team.library?.id ?? null, rolePreset: team.rolePreset, materialResearch: team.materialResearch });
 
-export function TeamWorkspace({ project, connected, models, modelsLoaded, request, onOpenProviders, desktop = false, navigationTarget, headingTarget, onDesktopChatSelect, runCenterOpen, reportTarget, reportOpenRequest, externalReport, onReportDismiss, onReportVisit, initialTeam, onDesktopVisit, workflowTarget, onWorkflowOpened, drafts, privateDrafts, expandedMessages }: {
+export function TeamWorkspace({ project, connected, models, modelsLoaded, request, onOpenProviders, desktop = false, navigationTarget, headingTarget, onDesktopNavigate, runCenterOpen, reportTarget, reportOpenRequest, externalReport, onReportDismiss, onReportVisit, initialTeam, onDesktopVisit, workflowTarget, onWorkflowOpened, drafts, privateDrafts, expandedMessages }: {
   project: string; connected: boolean; models: ModelInfo[]; modelsLoaded: boolean; request: Request;
   onOpenProviders: (page: ProviderPage, trigger: HTMLButtonElement) => void;
   desktop?: boolean; navigationTarget?: HTMLDivElement | null; headingTarget?: HTMLDivElement | null;
-  onDesktopChatSelect?: () => void; runCenterOpen?: boolean; reportTarget?: HTMLDivElement | null;
+  onDesktopNavigate?: () => void; runCenterOpen?: boolean; reportTarget?: HTMLDivElement | null;
   onReportVisit?: () => void;
   reportOpenRequest?: number;
   externalReport?: { id: string; chatId: string };
@@ -92,6 +92,7 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
   const [reportFollowOn, setReportFollowOn] = useState<{ chatId: string; turn: string }>();
   const readingPositions = useRef(new Map<string, string>());
   const [loadedTeamId, setLoadedTeamId] = useState<string | null>(null);
+  const emptyHeading = useRef<HTMLHeadingElement>(null);
   const currentTeam = useRef(teamId);
   currentTeam.current = teamId;
   const [error, setError] = useState("");
@@ -124,10 +125,12 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
       setLoadedTeamId(teamId);
       const live = history.filter(chat => !chat.archived);
       const recent = live.find(chat => !chat.private) ?? live[0];
+      // Follow a team switch only while focus is still on its temporary empty state.
+      if (recent && emptyHeading.current === document.activeElement) onDesktopNavigate?.();
       setChatId(selected => (selected && history.some(chat => chat.id === selected) ? selected : recent?.id) ?? "");
     }).catch(error => { if (current) setError(errorMessage(error)); });
     return () => { current = false; };
-  }, [connected, project, request, teamId]);
+  }, [connected, project, request, teamId, onDesktopNavigate]);
 
   const team = index.teams.find(item => item.id === teamId);
   const roster = team ? roles(team) : [];
@@ -161,10 +164,16 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
   const select = (id: string) => {
     reportDestination.current = undefined;
     setTeamId(id); setChatId(""); setChats([]); setLoadedTeamId(null); setEditor(null); setError("");
+    if (desktop) onDesktopNavigate?.();
   };
   const edit = (mode: "new" | "edit") => {
     setDraft(mode === "edit" && team ? teamDraft(team) : blankTeam());
     setEditor(mode); setError(""); setMeasurements({});
+    if (desktop) onDesktopNavigate?.();
+  };
+  const closeEditor = () => {
+    setEditor(null);
+    if (desktop) onDesktopNavigate?.();
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -175,12 +184,12 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
       setIndex(current => ({ ...current, teams: current.teams.some(item => item.id === result.id)
         ? current.teams.map(item => item.id === result.id ? result : item) : [...current.teams, result] }));
       if (result.id !== teamId) select(result.id);
-      setEditor(null);
+      else closeEditor();
     } catch (cause) { setError(errorMessage(cause)); } finally { setSaving(false); }
   };
   const switchChat = (chat: TeamChat, focus = false) => {
     setChatId(chat.id); setSourceJump(undefined); setReportFollowOn(undefined); setEditor(null); setError(""); setNavigationExpanded(false);
-    if (desktop && focus) onDesktopChatSelect?.();
+    if (desktop && focus) onDesktopNavigate?.();
   };
   const openChat = async (target: string, fresh = false, privateChat = target !== "main") => {
     if (!teamId || loadingChats) return;
@@ -291,7 +300,7 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
           {desktop && <button type="button" onClick={() => edit("new")} disabled={!connected || saving}>新建团队</button>}
           {desktop && team && <button type="button" onClick={() => edit("edit")} disabled={!connected || saving}>团队配置</button>}
           {desktop && index.researchPack && <button type="button" className="team-template-open" disabled={!connected}
-            onClick={() => setEditor("template")}>深度学习实验组模板</button>}
+            onClick={() => { setEditor("template"); onDesktopNavigate?.(); }}>深度学习实验组模板</button>}
           <button type="button" onClick={event => onOpenProviders("accounts", event.currentTarget)}>授权账号</button>
           <button type="button" onClick={event => onOpenProviders("models", event.currentTarget)}>添加 API 供应商</button>
         </div>
@@ -304,17 +313,17 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
     {reportTarget && createPortal(inbox, reportTarget)}
     {desktop ? navigationTarget && createPortal(navigation, navigationTarget) : navigation}
     {editor === "template" && index.researchPack ? <ResearchTemplate pack={index.researchPack} models={models}
-      connected={connected} onClose={() => setEditor(null)} onOpenProviders={onOpenProviders}
+      connected={connected} onClose={closeEditor} onOpenProviders={onOpenProviders}
       install={async selections => {
         const result = await request({ scope: project, type: "team_install_template", templateId: index.researchPack!.id, models: selections }) as { team: Team; chat: TeamChat };
         await refresh();
         setTeamId(result.team.id);
         setChatId(result.chat.id);
         setChats([result.chat]);
-        setEditor(null);
+        closeEditor();
       }} /> : editor ? <div className="team-editor">
       <header><div><h2>{editor === "new" ? "新建团队" : "团队配置"}</h2><p>给主 Agent 和每位角色选择一个厂商和模型。</p></div>
-        <button type="button" onClick={() => setEditor(null)} disabled={saving}>{chatId ? "返回聊天" : "关闭"}</button></header>
+        <button type="button" onClick={closeEditor} disabled={saving}>{chatId ? "返回聊天" : "关闭"}</button></header>
       <div className="team-setup-note">
         <strong>{models.length ? "已配置 " + models.length + " 个可选模型" : "先连接模型供应商"}</strong>
         <p>已有支持的登录账号，通过「授权账号」完成官方授权。有 API Key 的厂商，用「添加 API 供应商」填写 API 类型、Base URL 和模型 ID。</p>
@@ -425,7 +434,7 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
             switchChat(chat);
           }} webSearchAvailable={!!index.webSearchAvailable} />
       : <div className="team-empty"><div>
-        <h2>{team ? team.name : desktop ? "开始团队会话" : "让团队一起讨论"}</h2>
+        <h2 ref={emptyHeading} tabIndex={desktop ? -1 : undefined}>{team ? team.name : desktop ? "开始团队会话" : "让团队一起讨论"}</h2>
         <p>{team ? "成员会按顺序发言，后发言的人可以回应前面的观点。主 Agent 最后汇总。" : "创建团队，给每位成员选择模型，然后发给全队或直接找一位角色。"}</p>
         <div className="team-empty-actions">
         {desktop && !team && !models.length && <button className="primary" type="button" disabled={!connected}
