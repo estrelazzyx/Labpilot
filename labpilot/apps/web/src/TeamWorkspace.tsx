@@ -134,12 +134,14 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
   const activeChat = chats.find(chat => chat.id === chatId);
   const role = activeChat?.role ?? "main";
   const visibleChats = chats.filter(item => activeChat?.private ? item.private && item.role === role : !item.private);
-  const groupKey = JSON.stringify(["labpilot.team.group", project, teamId]);
+  // A private conversation with the coordinator and a group chat both use role "main".
+  const recentKey = useCallback((target: string, personal: boolean) => JSON.stringify(personal
+    ? ["labpilot.team.private", project, teamId, target] : ["labpilot.team.group", project, teamId]), [project, teamId]);
   useEffect(() => {
-    if (activeChat && !activeChat.private && !activeChat.archived) {
-      try { sessionStorage.setItem(groupKey, activeChat.id); } catch { /* Desktop sessions still work without browser storage. */ }
-    }
-  }, [activeChat, groupKey]);
+    if (!activeChat || activeChat.archived) return;
+    try { sessionStorage.setItem(recentKey(activeChat.role, activeChat.private), activeChat.id); }
+    catch { /* Conversations remain accessible without browser storage. */ }
+  }, [activeChat, recentKey]);
   const activeChatId = activeChat?.id;
   useEffect(() => {
     if (workflowTarget?.teamId === teamId && workflowTarget?.chatId === activeChatId) setEditor(null);
@@ -184,13 +186,14 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
   };
   const openChat = async (target: string, fresh = false, privateChat = target !== "main") => {
     if (!teamId || loadingChats) return;
-    let groupId: string | null = null;
-    if (!privateChat) {
-      try { groupId = sessionStorage.getItem(groupKey); } catch { /* Fall back to the latest group conversation. */ }
+    if (!fresh) {
+      const matches = chats.filter(chat => chat.role === target && chat.private === privateChat && !chat.archived);
+      let recentId: string | null = null;
+      try { recentId = sessionStorage.getItem(recentKey(target, privateChat)); }
+      catch { /* Fall back to the current conversation or the first available one. */ }
+      const previous = matches.find(chat => chat.id === chatId) ?? matches.find(chat => chat.id === recentId) ?? matches[0];
+      if (previous) { switchChat(previous, true); return; }
     }
-    const matches = chats.filter(chat => chat.role === target && chat.private === privateChat && !chat.archived);
-    const previous = !fresh && (matches.find(chat => chat.id === groupId) ?? matches[0]);
-    if (previous) { switchChat(previous, true); return; }
     setSaving(true); setError("");
     try {
       const chat = await request({ type: "team_new_chat", scope: project, teamId, role: target, ...(privateChat ? { private: true } : {}) }) as TeamChat;
@@ -997,12 +1000,13 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
     setText(leakageCase);
     draftInput.current?.focus();
   }}>载入合成数据泄漏案例</button>;
+  const privateTitle = title && title !== "新会话" ? title : history?.chat.snapshot.name;
   const heading = <header className="team-chat-heading" tabIndex={desktop ? -1 : undefined} data-private-header={privateChat}
       aria-labelledby="team-chat-title">
       {privateChat && member ? <div className="team-title team-private-heading">
         <TeamAvatar identity={{ name: member.name, roleId: member.id }} research={structured} />
         <div><h2 id="team-chat-title" aria-level={desktop && headingTarget ? 1 : undefined} title={member.name}>{member.name}</h2>
-          <small title={history?.chat.snapshot.name}>角色私聊 · {history?.chat.snapshot.name}</small></div>
+          <small title={privateTitle}>角色私聊 · {privateTitle}</small></div>
       </div> : <div className="team-title">{!desktop && <small>{history?.chat.snapshot.name ?? "团队"}</small>}
         <h2 id="team-chat-title" aria-level={desktop && headingTarget ? 1 : undefined} title={title}>{title && title !== "新会话" ? title : "团队会话"}</h2></div>}
       {!desktop && member && <small>{mainChat ? member.name + " · " : ""}{member.model.provider} / {member.model.id}</small>}
