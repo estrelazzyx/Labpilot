@@ -52,6 +52,11 @@ function blankTeam(): TeamDraft {
 }
 
 type ProviderPage = "accounts" | "models";
+export type TeamDraftCache = Map<string, {
+  text: string;
+  selection?: [number, number, HTMLTextAreaElement["selectionDirection"]];
+}>;
+
 const draftRole = (role: TeamRole): TeamRole => ({ id: role.id, name: role.name, profile: role.profile, model: role.model,
   skillIds: role.skillGuides?.map(skill => skill.id) });
 const teamDraft = (team: Team): TeamDraft => ({ name: team.name, main: draftRole(team.main), roles: team.roles.map(draftRole), libraryId: team.library?.id ?? null, rolePreset: team.rolePreset, materialResearch: team.materialResearch });
@@ -67,7 +72,7 @@ export function TeamWorkspace({ project, connected, models, modelsLoaded, reques
   onReportDismiss?: () => void;
   workflowTarget?: { chatId: string; teamId: string; turn: string };
   onWorkflowOpened?: () => void;
-  drafts?: Map<string, string>;
+  drafts?: TeamDraftCache;
   privateDrafts?: PrivateDraftCache;
   expandedMessages: Set<string>;
   initialTeam?: { teamId: string; chatId?: string }; onDesktopVisit?: (view: DesktopView) => void;
@@ -467,7 +472,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   project: string; teamId: string; chatId: string; title?: string; connected: boolean; request: Request; refreshChats: () => Promise<void>; webSearchAvailable: boolean; desktop: boolean; models: ModelInfo[];
   headingTarget?: HTMLDivElement | null;
   runCenterOpen?: boolean;
-  drafts?: Map<string, string>;
+  drafts?: TeamDraftCache;
   privateDrafts: PrivateDraftCache;
   expandedMessages: Set<string>;
   readingPositions: Map<string, string>;
@@ -501,7 +506,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   const streamCursor = useRef<DialogueSnapshot | undefined>(undefined);
   const draftKey = JSON.stringify(["team", project, teamId, chatId]);
   const privateChat = !!history?.chat.private;
-  const [publicText, restorePublicText] = useState(() => drafts?.get(draftKey) ?? "");
+  const [publicText, restorePublicText] = useState(() => drafts?.get(draftKey)?.text ?? "");
   const publicDraft = useDesktopDraft(desktop && history && !privateChat ? draftKey : "", connected, request, restorePublicText);
   const privateDraft = usePrivateDraft(privateChat ? draftKey : "", desktop, connected, request, privateDrafts);
   const { explicitEvidence, keepEvidencePrivate, reviewRequired } = privateDraft.draft;
@@ -518,7 +523,7 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   useEffect(() => {
     if (!drafts || !history || privateChat) return;
     drafts.delete(draftKey);
-    if (publicText) drafts.set(draftKey, publicText);
+    if (publicText) drafts.set(draftKey, { text: publicText });
     if (drafts.size > 24) drafts.delete(drafts.keys().next().value!);
   }, [draftKey, drafts, !!history, privateChat, publicText]);
   const [inspect, setInspect] = useState(false);
@@ -540,6 +545,19 @@ function TeamConversation({ project, teamId, chatId, title, connected, request, 
   const [activity, setActivity] = useState<WorkflowEvent[]>([]);
   const cursor = useRef({ turn: "", seq: 0 });
   const draftInput = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = draftInput.current;
+    if (!drafts || !history || privateChat || !field) return;
+    // Keep the selection local to this draft. Navigation still owns keyboard focus.
+    const saved = drafts.get(draftKey);
+    if (saved?.selection && saved.text === field.value) field.setSelectionRange(...saved.selection);
+    return () => {
+      const entry = drafts.get(draftKey);
+      if (entry?.text === field.value) {
+        entry.selection = [field.selectionStart, field.selectionEnd, field.selectionDirection];
+      }
+    };
+  }, [draftKey, drafts, !!history, privateChat]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   useEffect(() => {

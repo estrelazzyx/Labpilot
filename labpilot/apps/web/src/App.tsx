@@ -69,7 +69,7 @@ import { ChatImages, DraftAction, imageTypes, useDraftImages } from "./DraftImag
 import { useDesktopDraft } from "./agent/desktop-draft";
 import type { PrivateDraftCache } from "./agent/use-private-draft";
 import type { DesktopGroup, DesktopLocations, DesktopSpace, DesktopView, DialogueHandoffResult, DeliverableDetail } from "./agent/desktop-wire";
-import { TeamWorkspace } from "./TeamWorkspace";
+import { TeamWorkspace, type TeamDraftCache } from "./TeamWorkspace";
 import { decodeKnowledgeQuestion, stripUnknownCitations, type KnowledgeLibrary, type KnowledgeSource } from "./agent/knowledge-wire";
 import { RecentConversations, ResearchLandscape, ResearchStarters } from "./ResearchStart";
 import "./styles.css";
@@ -111,7 +111,7 @@ export default function App() {
   const desktopDialogue = useRef<DesktopView | undefined>(undefined);
   const teamLocation = useRef<DesktopView | undefined>(undefined);
   const [teamMounted, setTeamMounted] = useState(false);
-  const teamDrafts = useRef(new Map<string, string>());
+  const teamDrafts = useRef<TeamDraftCache>(new Map());
   const privateDrafts = useRef<PrivateDraftCache>(new Map());
   const expandedTeamMessages = useRef(new Set<string>());
   const dialogueDraftKey = useRef("");
